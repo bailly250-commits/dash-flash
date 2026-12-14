@@ -1,0 +1,124 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { changeQuoteStatusAction } from "@/app/actions/quotes";
+import { QuoteForm } from "@/components/quote-form";
+import { PageHeader, StatusBadge, Surface } from "@/components/ui";
+import { formatDate, formatMoney } from "@/lib/format";
+import { getWorkspace } from "@/lib/supabase/workspace";
+
+const statusNames = {
+  draft: "Brouillon",
+  sent: "Envoyé",
+  accepted: "Accepté",
+  rejected: "Refusé",
+} as const;
+
+export default async function QuoteDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ erreur?: string }>;
+}) {
+  const [[{ id }, query], workspace] = await Promise.all([
+    Promise.all([params, searchParams]),
+    getWorkspace(),
+  ]);
+  if (workspace.status !== "ready") return null;
+  const [{ data: quote, error }, { data: clients, error: clientsError }] =
+    await Promise.all([
+      workspace.supabase
+        .from("quotes")
+        .select(
+          "id, quote_number, client_id, amount_ht_cents, vat_amount_cents, total_amount_cents, created_at, sent_at, follow_up_date, status, notes",
+        )
+        .eq("company_id", workspace.companyId)
+        .eq("id", id)
+        .maybeSingle(),
+      workspace.supabase
+        .from("clients")
+        .select("id, name")
+        .eq("company_id", workspace.companyId)
+        .order("name"),
+    ]);
+  if (error || clientsError) throw new Error("Impossible de charger ce devis.");
+  if (!quote || !clients.length) notFound();
+
+  const statusTone =
+    quote.status === "accepted" ? "green" : quote.status === "rejected" ? "neutral" : quote.status === "sent" ? "blue" : "neutral";
+  return (
+    <div>
+      <Link href="/devis" className="mb-4 inline-flex min-h-10 items-center text-sm font-semibold text-blue-800">
+        ← Retour au Radar Devis
+      </Link>
+      <PageHeader
+        eyebrow={quote.quote_number}
+        title="Détail du devis"
+        description={`Créé le ${formatDate(quote.created_at)}`}
+      />
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <StatusBadge tone={statusTone}>{statusNames[quote.status]}</StatusBadge>
+        <p className="text-2xl font-bold tabular-nums">{formatMoney(quote.total_amount_cents)}</p>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[1.4fr_0.8fr]">
+        <Surface>
+          <h2 className="mb-5 font-bold text-slate-950">Modifier le devis</h2>
+          <QuoteForm clients={clients} quote={quote} />
+        </Surface>
+        <div className="space-y-4">
+          <Surface>
+            <h2 className="font-bold text-slate-950">Mettre à jour le statut</h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Accepté ou refusé, le devis disparaît des relances.
+            </p>
+            {query.erreur ? (
+              <p role="alert" className="mt-3 text-sm text-red-700">
+                La mise à jour a échoué. Vérifiez la date et réessayez.
+              </p>
+            ) : null}
+            <form action={changeQuoteStatusAction} className="mt-4 space-y-3">
+              <input type="hidden" name="id" value={quote.id} />
+              <label className="block text-sm font-medium text-slate-700">
+                Date de relance si envoyé
+                <input
+                  type="date"
+                  name="follow_up_date"
+                  defaultValue={quote.follow_up_date ?? ""}
+                  className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base"
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  name="status"
+                  value="sent"
+                  className="min-h-11 rounded-xl bg-blue-800 px-3 text-sm font-semibold text-white"
+                >
+                  Marquer envoyé
+                </button>
+                <button
+                  name="status"
+                  value="accepted"
+                  className="min-h-11 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white"
+                >
+                  Accepter
+                </button>
+              </div>
+              <button
+                name="status"
+                value="rejected"
+                className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm font-semibold text-slate-700"
+              >
+                Refuser
+              </button>
+            </form>
+          </Surface>
+          <Surface>
+            <h2 className="font-bold text-slate-950">Dates</h2>
+            <p className="mt-3 text-sm text-slate-600">Envoi · {formatDate(quote.sent_at)}</p>
+            <p className="mt-1 text-sm text-slate-600">Relance · {formatDate(quote.follow_up_date)}</p>
+          </Surface>
+        </div>
+      </div>
+    </div>
+  );
+}

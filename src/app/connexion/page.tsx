@@ -1,0 +1,77 @@
+import Link from "next/link";
+import { getSupabaseConfigurationIssue } from "@/lib/supabase/env";
+import { SignInForm, SignUpForm } from "@/components/auth-forms";
+
+export const instant = false;
+
+type ConnectionPageProps = {
+  searchParams: Promise<{ erreur?: string; inscription?: string }>;
+};
+
+const errorMessages: Record<string, string> = {
+  auth: "Votre session n’est pas valide. Connectez-vous pour continuer.",
+  configuration: "L’accès à l’application est fermé tant que Supabase n’est pas configuré.",
+};
+
+export default async function ConnectionPage({
+  searchParams,
+}: ConnectionPageProps) {
+  const [params, configurationIssue] = await Promise.all([
+    searchParams,
+    Promise.resolve(getSupabaseConfigurationIssue()),
+  ]);
+  const message = configurationIssue
+    ? configurationIssue === "missing"
+      ? "Configuration Supabase absente ou incomplète. Ajoutez les variables indiquées dans .env.example pour activer Dash Flash."
+      : "Configuration Supabase invalide. Vérifiez l’URL du projet et la clé publishable."
+    : params.erreur
+      ? errorMessages[params.erreur] ?? "La connexion a échoué. Réessayez."
+      : null;
+
+  return (
+    <main className="flex min-h-screen items-center justify-center px-5 py-12">
+      <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
+        <Link href="/" className="text-sm font-black tracking-[0.18em] text-blue-900">
+          DASH FLASH
+        </Link>
+        <h1 className="mt-8 text-3xl font-bold tracking-tight text-slate-950">
+          Connexion
+        </h1>
+        <p className="mt-2 text-sm text-slate-600">
+          Ton entreprise. L’essentiel, maintenant.
+        </p>
+        {message ? (
+          <div
+            role="alert"
+            className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"
+          >
+            {message}
+          </div>
+        ) : null}
+        {!configurationIssue ? (
+          <div className="mt-8 space-y-8">
+            {params.inscription === "confirmee" ? (
+              <p
+                role="status"
+                className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900"
+              >
+                Compte créé. Consultez votre e-mail pour confirmer l’adresse, puis connectez-vous.
+              </p>
+            ) : null}
+            <section>
+              <h2 className="mb-4 text-lg font-semibold">Se connecter</h2>
+              <SignInForm />
+            </section>
+            <section className="border-t border-slate-200 pt-7">
+              <h2 className="mb-1 text-lg font-semibold">Créer un compte</h2>
+              <p className="mb-4 text-sm text-slate-600">
+                Un espace privé sera créé pour votre entreprise.
+              </p>
+              <SignUpForm />
+            </section>
+          </div>
+        ) : null}
+      </section>
+    </main>
+  );
+}

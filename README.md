@@ -1,2 +1,70 @@
-# dash-flash
-Application web Next.js Dash Flash
+# Dash Flash
+
+Dash Flash est un MVP mobile-first pour les TPE et artisans. Il met en avant l’essentiel : les actions du jour, les devis à relancer, les factures à encaisser et les coordonnées clients. Les données sont séparées par entreprise avec Supabase Row Level Security (RLS).
+
+## Fonctions du MVP
+
+- **Flash du jour** : montant réel des factures en retard, montant des devis échus à relancer et nombre d’actions distincts.
+- **Radar Devis** : création, modification, envoi, acceptation, refus et dates de relance.
+- **Radar Argent** : factures, échéances, règlements partiels ou complets et restant dû calculé à partir des paiements.
+- **Clients** : coordonnées, devis, factures et totaux facturés, encaissés et dus.
+- **Authentification** : inscription, confirmation d’adresse e-mail, connexion et déconnexion.
+- **Sécurité** : isolation multi-entreprise par RLS; aucune clé d’administration n’est utilisée par l’application.
+
+Les montants des devis et factures sont entrés par l’utilisateur. Dash Flash n’invente aucune dette, échéance ou transaction.
+
+## Installation locale
+
+Prérequis : Node.js 20.9 ou supérieur et npm.
+
+```bash
+npm install
+cp .env.example .env.local
+```
+
+Renseignez dans `.env.local` les valeurs du projet Supabase indiqué ci-dessous. `.env.local` est ignoré par Git. Ne copiez aucune clé réelle dans le dépôt.
+
+## Créer et configurer le projet Supabase
+
+1. Créez un projet Supabase de test ou de production.
+2. Dans **Project Settings → API**, récupérez l’URL du projet et la clé publishable. Renseignez uniquement ces deux valeurs dans `.env.local` :
+
+   ```dotenv
+   NEXT_PUBLIC_SUPABASE_URL=
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+   ```
+
+3. Dans le **SQL Editor**, appliquez `supabase/migrations/20261214190000_initial_schema.sql`. Cette migration crée les tables, les contraintes d’entreprise, les policies RLS et le déclencheur d’inscription.
+4. Dans **Authentication → Providers**, activez l’authentification par e-mail. Configurez la confirmation des e-mails selon votre environnement.
+5. Dans **Authentication → URL Configuration**, définissez la Site URL locale (`http://localhost:3000`) et autorisez `http://localhost:3000/auth/callback` ainsi que `https://<votre-domaine>/auth/callback`.
+6. Au premier compte, le déclencheur SQL crée l’entreprise et le profil depuis le nom d’entreprise fourni à l’inscription. L’application ne reçoit jamais le droit de choisir un autre `company_id`.
+
+### Données de démonstration
+
+`supabase/seed.sql` ne contient que des valeurs explicitement fictives. Pour l’utiliser en sécurité, créez un compte de test dont le nom d’entreprise est exactement **Atelier Démo fictif**, puis exécutez le seed dans le SQL Editor de votre projet de test. Le script s’arrête s’il ne trouve pas exactement un espace portant ce nom. Ne l’exécutez pas dans une entreprise contenant des données réelles.
+
+## Contrôle RLS
+
+La migration active RLS sur les sept tables. Les policies utilisent le `company_id` du profil lié à `auth.uid()`; le rôle `authenticated` ne peut pas insérer ni modifier son profil ou son rattachement d’entreprise. Les clés étrangères composées imposent également que devis, factures, paiements et alertes référencent des lignes de la même entreprise.
+
+Pour contrôler l’isolation, créez deux comptes de test avec des entreprises distinctes, ajoutez des données dans chaque espace et vérifiez que chaque compte ne voit que ses propres enregistrements. Les routes privées refusent l’accès si la configuration Supabase est absente ou invalide.
+
+Ne créez, n’utilisez et ne commitez jamais de clé `service_role`, mot de passe, token ou fichier `.env` dans ce projet. La clé publishable n’est pas un remplacement des policies RLS.
+
+## Lancement et vérifications
+
+```bash
+npm run dev
+npm run lint
+npm run build
+```
+
+Ouvrez [http://localhost:3000](http://localhost:3000).
+
+## Déploiement Vercel
+
+1. Importez `bailly250-commits/dash-flash` dans Vercel.
+2. Ajoutez `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` aux environnements Production et Preview du projet Vercel.
+3. Appliquez la migration SQL avant la première inscription.
+4. Ajoutez l’URL de production et le callback `/auth/callback` à la configuration des URL autorisées Supabase.
+5. Déployez. Aucune valeur réelle n’est requise dans GitHub.

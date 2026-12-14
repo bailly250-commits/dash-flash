@@ -1,0 +1,165 @@
+export type QuoteStatus = "draft" | "sent" | "accepted" | "rejected";
+export type InvoiceStatus = "draft" | "issued" | "cancelled";
+export type AlertKind = "quote_follow_up" | "invoice_overdue";
+
+type Table<Row, Insert, Update = Partial<Insert>> = {
+  Row: Row;
+  Insert: Insert;
+  Update: Update;
+  Relationships: [];
+};
+
+export type Database = {
+  public: {
+    Tables: {
+      companies: Table<
+        { id: string; name: string; created_at: string },
+        { id?: string; name: string; created_at?: string }
+      >;
+      profiles: Table<
+        {
+          id: string;
+          company_id: string;
+          full_name: string | null;
+          created_at: string;
+        },
+        {
+          id: string;
+          company_id: string;
+          full_name?: string | null;
+          created_at?: string;
+        }
+      >;
+      clients: Table<
+        {
+          id: string;
+          company_id: string;
+          name: string;
+          email: string | null;
+          phone: string | null;
+          address: string | null;
+          notes: string | null;
+          created_at: string;
+          updated_at: string;
+        },
+        {
+          id?: string;
+          company_id: string;
+          name: string;
+          email?: string | null;
+          phone?: string | null;
+          address?: string | null;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        }
+      >;
+      quotes: Table<
+        {
+          id: string;
+          company_id: string;
+          client_id: string;
+          quote_number: string;
+          amount_ht_cents: number;
+          vat_amount_cents: number;
+          total_amount_cents: number;
+          created_at: string;
+          sent_at: string | null;
+          follow_up_date: string | null;
+          status: QuoteStatus;
+          notes: string | null;
+        },
+        {
+          id?: string;
+          company_id: string;
+          client_id: string;
+          quote_number: string;
+          amount_ht_cents: number;
+          vat_amount_cents: number;
+          total_amount_cents: number;
+          created_at?: string;
+          sent_at?: string | null;
+          follow_up_date?: string | null;
+          status?: QuoteStatus;
+          notes?: string | null;
+        }
+      >;
+      invoices: Table<
+        {
+          id: string;
+          company_id: string;
+          client_id: string;
+          invoice_number: string;
+          amount_ht_cents: number;
+          vat_amount_cents: number;
+          total_amount_cents: number;
+          invoice_date: string;
+          due_date: string;
+          status: InvoiceStatus;
+          notes: string | null;
+          created_at: string;
+        },
+        {
+          id?: string;
+          company_id: string;
+          client_id: string;
+          invoice_number: string;
+          amount_ht_cents: number;
+          vat_amount_cents: number;
+          total_amount_cents: number;
+          invoice_date: string;
+          due_date: string;
+          status?: InvoiceStatus;
+          notes?: string | null;
+          created_at?: string;
+        }
+      >;
+      payments: Table<
+        {
+          id: string;
+          company_id: string;
+          invoice_id: string;
+          amount_cents: number;
+          paid_at: string;
+          notes: string | null;
+          created_at: string;
+        },
+        {
+          id?: string;
+          company_id: string;
+          invoice_id: string;
+          amount_cents: number;
+          paid_at?: string;
+          notes?: string | null;
+          created_at?: string;
+        }
+      >;
+      alerts: Table<
+        {
+          id: string;
+          company_id: string;
+          kind: AlertKind;
+          quote_id: string | null;
+          invoice_id: string | null;
+          due_on: string;
+          created_at: string;
+        },
+        {
+          id?: string;
+          company_id: string;
+          kind: AlertKind;
+          quote_id?: string | null;
+          invoice_id?: string | null;
+          due_on: string;
+          created_at?: string;
+        }
+      >;
+    };
+    Views: Record<string, never>;
+    Functions: {
+      current_company_id: { Args: Record<string, never>; Returns: string | null };
+    };
+    Enums: Record<string, never>;
+    CompositeTypes: Record<string, never>;
+  };
+};
