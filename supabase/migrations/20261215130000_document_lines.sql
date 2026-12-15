@@ -39,7 +39,225 @@ create policy document_lines_company_isolation
   with check (company_id = (select public.current_company_id()));
 
 revoke all on public.document_lines from public, anon;
-grant select, insert, update, delete on public.document_lines to authenticated;
+revoke all on public.document_lines from authenticated;
+grant select on public.document_lines to authenticated;
+
+revoke all on public.quotes, public.invoices from authenticated;
+grant select on public.quotes, public.invoices to authenticated;
+grant delete on public.quotes, public.invoices to authenticated;
+
+revoke all on public.payments from authenticated;
+grant select, insert on public.payments to authenticated;
+
+create or replace function public.validate_document_totals()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.amount_ht_cents < 0
+    or new.vat_amount_cents < 0
+    or new.total_amount_cents < 0 then
+    raise exception 'Document totals cannot be negative';
+  end if;
+  if new.amount_ht_cents > 9007199254740991
+    or new.vat_amount_cents > 9007199254740991
+    or new.total_amount_cents > 9007199254740991 then
+    raise exception 'Document totals exceed the supported limit';
+  end if;
+  if new.total_amount_cents <> new.amount_ht_cents + new.vat_amount_cents then
+    raise exception 'Document totals are invalid';
+  end if;
+
+  if tg_table_name = 'invoices' and tg_op = 'UPDATE'
+    and exists (
+      select 1
+      from public.payments
+      where company_id = old.company_id and invoice_id = old.id
+    ) then
+    raise exception 'An invoice with payments cannot be modified';
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke all on function public.validate_document_totals() from public, anon, authenticated;
+
+create trigger quotes_validate_totals
+  before insert or update on public.quotes
+  for each row execute function public.validate_document_totals();
+create trigger invoices_validate_totals_and_payments
+  before insert or update on public.invoices
+  for each row execute function public.validate_document_totals();
+
+create or replace function public.prevent_paid_invoice_delete()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if exists (
+    select 1
+    from public.payments
+    where company_id = old.company_id and invoice_id = old.id
+  ) then
+    raise exception 'An invoice with payments cannot be deleted';
+  end if;
+  return old;
+end;
+$$;
+
+revoke all on function public.prevent_paid_invoice_delete() from public, anon, authenticated;
+
+create trigger invoices_prevent_paid_delete
+  before delete on public.invoices
+  for each row execute function public.prevent_paid_invoice_delete();
+
+create or replace function public.validate_payment_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_total bigint;
+  v_status text;
+  v_paid numeric;
+begin
+  select total_amount_cents, status
+    into v_total, v_status
+  from public.invoices
+  where company_id = new.company_id and id = new.invoice_id
+  for update;
+
+  if not found or v_status <> 'issued' then
+    raise exception 'Payments require an issued invoice in the same company';
+  end if;
+
+  select coalesce(sum(amount_cents), 0)
+    into v_paid
+  from public.payments
+  where company_id = new.company_id and invoice_id = new.invoice_id;
+
+  if v_paid + new.amount_cents > v_total then
+    raise exception 'Payment exceeds the invoice balance';
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.prevent_payment_mutation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  raise exception 'Existing payments cannot be modified or deleted';
+end;
+$$;
+
+revoke all on function public.validate_payment_insert() from public, anon, authenticated;
+revoke all on function public.prevent_payment_mutation() from public, anon, authenticated;
+
+create trigger payments_validate_insert
+  before insert on public.payments
+  for each row execute function public.validate_payment_insert();
+create trigger payments_prevent_mutation
+  before update or delete on public.payments
+  for each row execute function public.prevent_payment_mutation();
+
+create or replace function public.guard_invoice_document_line()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'DELETE' then
+    if old.invoice_id is null then
+      return old;
+    end if;
+
+    perform 1
+    from public.invoices
+    where company_id = old.company_id and id = old.invoice_id
+    for update;
+    if not found then
+      return old;
+    end if;
+    if exists (
+      select 1 from public.payments
+      where company_id = old.company_id and invoice_id = old.invoice_id
+    ) then
+      raise exception 'Lines for an invoice with payments cannot be deleted';
+    end if;
+    return old;
+  end if;
+
+  if tg_op = 'UPDATE' and old.invoice_id is not null then
+    perform 1
+    from public.invoices
+    where company_id = old.company_id and id = old.invoice_id
+    for update;
+    if not found then
+      raise exception 'Invoice not found';
+    end if;
+    if exists (
+      select 1 from public.payments
+      where company_id = old.company_id and invoice_id = old.invoice_id
+    ) then
+      raise exception 'Lines for an invoice with payments cannot be modified';
+    end if;
+  end if;
+
+  if tg_op = 'INSERT' and new.invoice_id is not null then
+    perform 1
+    from public.invoices
+    where company_id = new.company_id and id = new.invoice_id
+    for update;
+    if not found then
+      raise exception 'Invoice not found';
+    end if;
+    if exists (
+      select 1 from public.payments
+      where company_id = new.company_id and invoice_id = new.invoice_id
+    ) then
+      raise exception 'Lines for an invoice with payments cannot be modified';
+    end if;
+  elsif tg_op = 'UPDATE' and new.invoice_id is not null
+    and (old.invoice_id is distinct from new.invoice_id
+      or old.company_id is distinct from new.company_id) then
+    perform 1
+    from public.invoices
+    where company_id = new.company_id and id = new.invoice_id
+    for update;
+    if not found then
+      raise exception 'Invoice not found';
+    end if;
+    if exists (
+      select 1 from public.payments
+      where company_id = new.company_id and invoice_id = new.invoice_id
+    ) then
+      raise exception 'Lines for an invoice with payments cannot be modified';
+    end if;
+  elsif tg_op = 'UPDATE' and new.invoice_id = old.invoice_id
+    and new.company_id = old.company_id then
+    return new;
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke all on function public.guard_invoice_document_line() from public, anon, authenticated;
+
+create trigger document_lines_guard_invoice
+  before insert or update or delete on public.document_lines
+  for each row execute function public.guard_invoice_document_line();
 
 create or replace function public.save_document_with_lines(
   p_kind text,
@@ -49,6 +267,7 @@ create or replace function public.save_document_with_lines(
 )
 returns uuid
 language plpgsql
+security definer
 set search_path = ''
 as $$
 declare
@@ -61,7 +280,7 @@ declare
   v_line_count bigint;
   v_has_id boolean := coalesce(nullif(p_document ->> 'id', '') is not null, false);
 begin
-  if v_company_id is null then
+  if auth.uid() is null or v_company_id is null then
     raise exception 'An authenticated company is required';
   end if;
   if p_document is null or jsonb_typeof(p_document) <> 'object' then
@@ -98,7 +317,10 @@ begin
     )
     where char_length(btrim(lines.description)) between 1 and 300
       and lines.quantity > 0
+      and lines.quantity <= 999999999.999
+      and lines.quantity = round(lines.quantity, 3)
       and lines.unit_price_ht_cents >= 0
+      and lines.unit_price_ht_cents <= 9007199254740991
       and lines.vat_rate_basis_points between 0 and 10000;
 
     if v_line_count <> (
@@ -111,7 +333,10 @@ begin
       )
       where char_length(btrim(lines.description)) between 1 and 300
         and lines.quantity > 0
+        and lines.quantity <= 999999999.999
+        and lines.quantity = round(lines.quantity, 3)
         and lines.unit_price_ht_cents >= 0
+        and lines.unit_price_ht_cents <= 9007199254740991
         and lines.vat_rate_basis_points between 0 and 10000
     ) then
       raise exception 'One or more document lines are invalid';
@@ -142,7 +367,11 @@ begin
     v_ht := (p_document ->> 'amount_ht_cents')::bigint;
     v_vat := (p_document ->> 'vat_amount_cents')::bigint;
     v_total := (p_document ->> 'total_amount_cents')::bigint;
-    if v_ht < 0 or v_vat < 0 or v_total <> v_ht + v_vat then
+    if v_ht < 0 or v_vat < 0 or v_total < 0
+      or v_ht > 9007199254740991
+      or v_vat > 9007199254740991
+      or v_total > 9007199254740991
+      or v_total <> v_ht + v_vat then
       raise exception 'Document totals are invalid';
     end if;
   end if;
