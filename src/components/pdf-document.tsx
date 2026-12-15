@@ -103,10 +103,10 @@ export function PdfDocument({
             {[company.postal_code, company.city].filter(Boolean).length ? (
               <p>{[company.postal_code, company.city].filter(Boolean).join(" ")}</p>
             ) : null}
-            {company.phone ? <p>{company.phone}</p> : null}
+            {company.phone ? <p className="pdf-no-wrap">{company.phone}</p> : null}
             {company.email ? <p>{company.email}</p> : null}
-            {company.siret ? <p>SIRET : {company.siret}</p> : null}
-            {company.vat_number ? <p>N° TVA : {company.vat_number}</p> : null}
+            {company.siret ? <p className="pdf-no-wrap">SIRET : {company.siret}</p> : null}
+            {company.vat_number ? <p className="pdf-no-wrap">N° TVA : {company.vat_number}</p> : null}
             {company.legal_information ? (
               <p className="pdf-preserve-lines">{company.legal_information}</p>
             ) : null}
@@ -116,7 +116,7 @@ export function PdfDocument({
             <p className="pdf-party-name">{client.name}</p>
             {client.address ? <p className="pdf-preserve-lines">{client.address}</p> : <p>Adresse non renseignée</p>}
             {client.email ? <p>{client.email}</p> : null}
-            {client.phone ? <p>{client.phone}</p> : null}
+            {client.phone ? <p className="pdf-no-wrap">{client.phone}</p> : null}
           </div>
         </section>
 

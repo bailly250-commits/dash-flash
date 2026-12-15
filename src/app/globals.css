@@ -153,7 +153,11 @@ textarea {
 }
 
 .pdf-party p {
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+}
+
+.pdf-no-wrap {
+  white-space: nowrap;
 }
 
 .pdf-party-name {
@@ -245,6 +249,60 @@ textarea {
   padding-top: 0.75rem;
   color: #64748b;
   font-size: 8.5pt;
+}
+
+@media screen and (max-width: 640px) {
+  .pdf-preview-page {
+    padding: 0.5rem;
+  }
+
+  .pdf-preview-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .pdf-preview-warning {
+    padding: 0.875rem;
+  }
+
+  .pdf-document {
+    width: 100%;
+    min-height: 0;
+    padding: 1rem;
+  }
+
+  .pdf-document-notice {
+    padding: 0.5rem;
+    font-size: 8pt;
+  }
+
+  .pdf-document-header {
+    gap: 1rem;
+  }
+
+  .pdf-document-logo {
+    width: min(42%, 48mm);
+  }
+
+  .pdf-document-heading > p {
+    font-size: 1.25rem;
+  }
+
+  .pdf-document-heading h2 {
+    overflow-wrap: anywhere;
+  }
+
+  .pdf-party-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .pdf-dates {
+    gap: 0.75rem;
+  }
+
+  .pdf-dates div {
+    flex-basis: 100%;
+  }
 }
 
 @media print {
