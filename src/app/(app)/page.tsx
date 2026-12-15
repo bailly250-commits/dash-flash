@@ -9,7 +9,7 @@ export default async function TodayPage() {
   if (workspace.status !== "ready") return null;
 
   const today = todayInParis();
-  const [invoiceResult, quoteResult] = await Promise.all([
+  const [invoiceResult, quoteResult, appointmentResult] = await Promise.all([
     workspace.supabase
       .from("invoices")
       .select(
@@ -28,8 +28,15 @@ export default async function TodayPage() {
       .eq("status", "sent")
       .lte("follow_up_date", today)
       .order("follow_up_date", { ascending: true }),
+    workspace.supabase
+      .from("appointments")
+      .select("id, client_id, appointment_date, appointment_time, address, notes")
+      .eq("company_id", workspace.companyId)
+      .eq("appointment_date", today)
+      .eq("status", "scheduled")
+      .order("appointment_time", { ascending: true }),
   ]);
-  if (invoiceResult.error || quoteResult.error) {
+  if (invoiceResult.error || quoteResult.error || appointmentResult.error) {
     throw new Error("Impossible de charger les alertes du jour.");
   }
 
@@ -42,6 +49,7 @@ export default async function TodayPage() {
       [
         ...invoices.map((invoice) => invoice.client_id),
         ...quoteResult.data.map((quote) => quote.client_id),
+        ...appointmentResult.data.map((appointment) => appointment.client_id),
       ],
     ),
   ]);
@@ -109,6 +117,58 @@ export default async function TodayPage() {
           href="#actions"
         />
       </div>
+
+      <section className="mt-8">
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-slate-950">Rendez-vous du jour</h2>
+            <p className="text-sm text-slate-600">Votre agenda, sans quitter le Flash.</p>
+          </div>
+          <Link
+            href="/agenda"
+            className="min-h-10 rounded-xl px-3 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-50"
+          >
+            Voir l’agenda
+          </Link>
+        </div>
+        {appointmentResult.data.length === 0 ? (
+          <EmptyState
+            title="Aucun rendez-vous aujourd’hui"
+            description="Les rendez-vous planifiés pour aujourd’hui apparaîtront ici."
+            action={{ href: `/agenda/nouveau?date=${today}`, label: "Ajouter un rendez-vous" }}
+          />
+        ) : (
+          <div className="space-y-3">
+            {appointmentResult.data.map((appointment) => (
+              <Surface
+                key={appointment.id}
+                className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-blue-800">
+                    {appointment.appointment_time.slice(0, 5)}
+                  </p>
+                  <p className="mt-1 truncate font-semibold text-slate-950">
+                    {clientNames.get(appointment.client_id) ?? "Client"}
+                  </p>
+                  {appointment.address ? (
+                    <p className="mt-1 truncate text-sm text-slate-600">{appointment.address}</p>
+                  ) : null}
+                  {appointment.notes ? (
+                    <p className="mt-1 line-clamp-2 text-sm text-slate-600">{appointment.notes}</p>
+                  ) : null}
+                </div>
+                <Link
+                  href={`/agenda/${appointment.id}/modifier`}
+                  className="flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Modifier
+                </Link>
+              </Surface>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section id="actions" className="mt-8">
         <div className="mb-3 flex items-end justify-between gap-3">

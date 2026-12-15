@@ -1,5 +1,6 @@
 export type QuoteStatus = "draft" | "sent" | "accepted" | "rejected";
 export type InvoiceStatus = "draft" | "issued" | "cancelled";
+export type AppointmentStatus = "scheduled" | "cancelled";
 export type AlertKind = "quote_follow_up" | "invoice_overdue";
 
 type Table<Row, Insert, Update = Partial<Insert>> = {
@@ -152,6 +153,32 @@ export type Database = {
           invoice_id?: string | null;
           due_on: string;
           created_at?: string;
+        }
+      >;
+      appointments: Table<
+        {
+          id: string;
+          company_id: string;
+          client_id: string;
+          appointment_date: string;
+          appointment_time: string;
+          address: string | null;
+          notes: string | null;
+          status: AppointmentStatus;
+          created_at: string;
+          updated_at: string;
+        },
+        {
+          id?: string;
+          company_id: string;
+          client_id: string;
+          appointment_date: string;
+          appointment_time: string;
+          address?: string | null;
+          notes?: string | null;
+          status?: AppointmentStatus;
+          created_at?: string;
+          updated_at?: string;
         }
       >;
     };

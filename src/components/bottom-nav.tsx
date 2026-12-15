@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const links = [
   { href: "/", label: "Flash", mark: "F" },
+  { href: "/agenda", label: "Agenda", mark: "A" },
   { href: "/devis", label: "Devis", mark: "D" },
   { href: "/argent", label: "Argent", mark: "€" },
   { href: "/clients", label: "Clients", mark: "C" },
@@ -17,7 +18,7 @@ export function BottomNav() {
       aria-label="Navigation principale"
       className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(15,23,42,0.06)] backdrop-blur md:static md:mt-8 md:border-t-0 md:bg-transparent md:p-0 md:shadow-none"
     >
-      <div className="mx-auto grid max-w-6xl grid-cols-4 md:flex md:justify-center md:gap-3">
+      <div className="mx-auto grid max-w-6xl grid-cols-5 md:flex md:justify-center md:gap-3">
         {links.map((link) => {
           const active =
             pathname === link.href ||

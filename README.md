@@ -7,6 +7,7 @@ Dash Flash est un MVP mobile-first pour les TPE et artisans. Il met en avant l�
 - **Flash du jour** : montant réel des factures en retard, montant des devis échus à relancer et nombre d’actions distincts.
 - **Radar Devis** : création, modification, envoi, acceptation, refus et dates de relance.
 - **Radar Argent** : factures, échéances, règlements partiels ou complets et restant dû calculé à partir des paiements.
+- **Agenda Flash** : calendrier mensuel, rendez-vous associés aux clients, modification et annulation; rendez-vous du jour affichés dans Flash.
 - **Clients** : coordonnées, devis, factures et totaux facturés, encaissés et dus.
 - **Authentification** : inscription, confirmation d’adresse e-mail, connexion et déconnexion.
 - **Sécurité** : isolation multi-entreprise par RLS; aucune clé d’administration n’est utilisée par l’application.
@@ -34,7 +35,7 @@ Renseignez dans `.env.local` les valeurs du projet Supabase indiqué ci-dessous.
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
    ```
 
-3. Dans le **SQL Editor**, appliquez `supabase/migrations/20261214190000_initial_schema.sql`. Cette migration crée les tables, les contraintes d’entreprise, les policies RLS et le déclencheur d’inscription.
+3. Dans le **SQL Editor**, pour un nouveau projet vide, appliquez dans l’ordre les migrations du dossier `supabase/migrations` : d’abord `20261214190000_initial_schema.sql`, puis `20261215110000_agenda_appointments.sql`. Si le schéma initial est déjà installé, n’exécutez pas à nouveau l’ancienne migration : appliquez uniquement `20261215110000_agenda_appointments.sql`.
 4. Dans **Authentication → Providers**, activez l’authentification par e-mail. Configurez la confirmation des e-mails selon votre environnement.
 5. Dans **Authentication → URL Configuration**, définissez la Site URL locale (`http://localhost:3000`) et autorisez `http://localhost:3000/auth/callback` ainsi que `https://<votre-domaine>/auth/callback`.
 6. Au premier compte, le déclencheur SQL crée l’entreprise et le profil depuis le nom d’entreprise fourni à l’inscription. L’application ne reçoit jamais le droit de choisir un autre `company_id`.
@@ -45,7 +46,7 @@ Renseignez dans `.env.local` les valeurs du projet Supabase indiqué ci-dessous.
 
 ## Contrôle RLS
 
-La migration active RLS sur les sept tables. Les policies utilisent le `company_id` du profil lié à `auth.uid()`; le rôle `authenticated` ne peut pas insérer ni modifier son profil ou son rattachement d’entreprise. Les clés étrangères composées imposent également que devis, factures, paiements et alertes référencent des lignes de la même entreprise.
+Les migrations activent RLS sur les tables de l’application. Les policies utilisent le `company_id` du profil lié à `auth.uid()`; le rôle `authenticated` ne peut pas insérer ni modifier son profil ou son rattachement d’entreprise. Les clés étrangères composées imposent également que devis, factures, paiements, alertes et rendez-vous référencent des lignes de la même entreprise.
 
 Pour contrôler l’isolation, créez deux comptes de test avec des entreprises distinctes, ajoutez des données dans chaque espace et vérifiez que chaque compte ne voit que ses propres enregistrements. Les routes privées refusent l’accès si la configuration Supabase est absente ou invalide.
 
