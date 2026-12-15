@@ -36,3 +36,246 @@ textarea {
   background: #dbeafe;
   color: #102b54;
 }
+
+.pdf-preview-page {
+  min-height: 100vh;
+  padding: 1.5rem;
+  background: #f1f5f9;
+}
+
+.pdf-preview-toolbar {
+  display: flex;
+  max-width: 210mm;
+  margin: 0 auto 1rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.pdf-preview-warning {
+  max-width: 210mm;
+  margin: 0 auto 1rem;
+  border: 1px solid #fbbf24;
+  border-radius: 1rem;
+  padding: 1rem 1.25rem;
+  background: #fffbeb;
+  color: #78350f;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.pdf-preview-warning h1 {
+  margin-bottom: 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.pdf-preview-warning ul {
+  margin: 0.5rem 0 0.5rem 1.25rem;
+  list-style: disc;
+}
+
+.pdf-document {
+  box-sizing: border-box;
+  width: min(100%, 210mm);
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 18mm;
+  background: #fff;
+  color: #0f172a;
+  box-shadow: 0 10px 35px rgb(15 23 42 / 12%);
+  font-size: 10.5pt;
+  line-height: 1.5;
+}
+
+.pdf-document-notice {
+  margin-bottom: 1.5rem;
+  border: 2px solid #b45309;
+  padding: 0.6rem 0.8rem;
+  color: #92400e;
+  font-size: 9pt;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.pdf-document-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2rem;
+  border-bottom: 2px solid #1e3a8a;
+  padding-bottom: 1.25rem;
+}
+
+.pdf-document-logo {
+  width: 48mm;
+  height: auto;
+}
+
+.pdf-document-heading {
+  text-align: right;
+}
+
+.pdf-document-heading > p {
+  color: #1e3a8a;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.pdf-document-heading h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.pdf-document-heading span {
+  color: #475569;
+  font-size: 9pt;
+}
+
+.pdf-party-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  margin-top: 1.75rem;
+}
+
+.pdf-party h3,
+.pdf-amounts h3,
+.pdf-payments h3,
+.pdf-notes h3 {
+  margin-bottom: 0.5rem;
+  color: #1e3a8a;
+  font-size: 10pt;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.pdf-party p {
+  overflow-wrap: anywhere;
+}
+
+.pdf-party-name {
+  font-weight: 700;
+}
+
+.pdf-preserve-lines {
+  white-space: pre-line;
+}
+
+.pdf-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  margin-top: 1.75rem;
+  border-radius: 0.5rem;
+  padding: 0.9rem 1rem;
+  background: #f1f5f9;
+}
+
+.pdf-dates div,
+.pdf-amounts p,
+.pdf-payments > p,
+.pdf-payments li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.pdf-dates div {
+  flex: 1 1 35%;
+}
+
+.pdf-dates span,
+.pdf-amounts p span,
+.pdf-payments span {
+  color: #475569;
+}
+
+.pdf-dates strong,
+.pdf-amounts strong,
+.pdf-payments strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.pdf-amounts,
+.pdf-payments,
+.pdf-notes {
+  margin-top: 2rem;
+}
+
+.pdf-amounts > p,
+.pdf-payments > p {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.65rem 0;
+}
+
+.pdf-amounts .pdf-total,
+.pdf-payments .pdf-total {
+  border-bottom: 0;
+  color: #0f172a;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.pdf-amounts-note {
+  margin-top: 0.75rem;
+  color: #64748b;
+  font-size: 9pt;
+}
+
+.pdf-payments ul {
+  margin: 0.5rem 0;
+}
+
+.pdf-payments li {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.5rem 0;
+}
+
+.pdf-notes p {
+  border-left: 3px solid #cbd5e1;
+  padding-left: 0.75rem;
+}
+
+.pdf-document-footer {
+  margin-top: 3rem;
+  border-top: 1px solid #cbd5e1;
+  padding-top: 0.75rem;
+  color: #64748b;
+  font-size: 8.5pt;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  .pdf-preview-page {
+    min-height: 0;
+    padding: 0;
+    background: #fff;
+  }
+
+  .pdf-preview-toolbar,
+  .pdf-preview-warning {
+    display: none !important;
+  }
+
+  .pdf-document {
+    width: 210mm;
+    min-height: 297mm;
+    margin: 0;
+    padding: 16mm 18mm;
+    box-shadow: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

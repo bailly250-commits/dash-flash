@@ -63,11 +63,19 @@ export default async function QuoteDetailPage({
         </p>
       ) : null}
       <div className="mb-5 flex justify-end">
-        <DeleteButton
-          action={deleteQuoteAction}
-          id={quote.id}
-          confirmation="Supprimer définitivement ce devis ? Cette action est irréversible."
-        />
+        <div className="flex flex-wrap justify-end gap-2">
+          <Link
+            href={`/pdf/devis/${quote.id}`}
+            className="inline-flex min-h-11 items-center rounded-xl bg-blue-800 px-4 text-sm font-semibold text-white hover:bg-blue-900"
+          >
+            Télécharger PDF
+          </Link>
+          <DeleteButton
+            action={deleteQuoteAction}
+            id={quote.id}
+            confirmation="Supprimer définitivement ce devis ? Cette action est irréversible."
+          />
+        </div>
       </div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <StatusBadge tone={statusTone}>{statusNames[quote.status]}</StatusBadge>

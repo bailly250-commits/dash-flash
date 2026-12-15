@@ -9,10 +9,13 @@ Dash Flash est un MVP mobile-first pour les TPE et artisans. Il met en avant l�
 - **Radar Argent** : factures, échéances, règlements partiels ou complets et restant dû calculé à partir des paiements.
 - **Agenda Flash** : calendrier mensuel, rendez-vous associés aux clients, modification et annulation; rendez-vous du jour affichés dans Flash.
 - **Clients** : coordonnées, devis, factures et totaux facturés, encaissés et dus.
+- **Aperçu PDF** : impression ou enregistrement au format PDF des fiches de devis et de factures.
 - **Authentification** : inscription, confirmation d’adresse e-mail, connexion et déconnexion.
 - **Sécurité** : isolation multi-entreprise par RLS; aucune clé d’administration n’est utilisée par l’application.
 
 Les montants des devis et factures sont entrés par l’utilisateur. Dash Flash n’invente aucune dette, échéance ou transaction.
+
+Les PDF sont des aperçus imprimables créés avec les données enregistrées. Le schéma actuel ne stocke pas toutes les coordonnées légales de l’entreprise, le détail des prestations, ni l’ensemble des mentions applicables : ces manques sont signalés et les documents portent un avertissement, ils ne sont donc pas présentés comme définitifs ou juridiquement conformes. L’impression ou l’enregistrement PDF ne constitue pas une facturation électronique réglementaire.
 
 ## Installation locale
 
