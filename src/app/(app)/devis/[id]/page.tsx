@@ -26,7 +26,11 @@ export default async function QuoteDetailPage({
     getWorkspace(),
   ]);
   if (workspace.status !== "ready") return null;
-  const [{ data: quote, error }, { data: clients, error: clientsError }] =
+  const [
+    { data: quote, error },
+    { data: clients, error: clientsError },
+    { data: initialLines, error: linesError },
+  ] =
     await Promise.all([
       workspace.supabase
         .from("quotes")
@@ -41,8 +45,14 @@ export default async function QuoteDetailPage({
         .select("id, name")
         .eq("company_id", workspace.companyId)
         .order("name"),
+      workspace.supabase
+        .from("document_lines")
+        .select("id, position, description, quantity, unit_price_ht_cents, vat_rate_basis_points")
+        .eq("company_id", workspace.companyId)
+        .eq("quote_id", id)
+        .order("position"),
     ]);
-  if (error || clientsError) throw new Error("Impossible de charger ce devis.");
+  if (error || clientsError || linesError) throw new Error("Impossible de charger ce devis.");
   if (!quote || !clients.length) notFound();
 
   const statusTone =
@@ -84,7 +94,7 @@ export default async function QuoteDetailPage({
       <div className="grid gap-4 lg:grid-cols-[1.4fr_0.8fr]">
         <Surface>
           <h2 className="mb-5 font-bold text-slate-950">Modifier le devis</h2>
-          <QuoteForm clients={clients} quote={quote} />
+          <QuoteForm clients={clients} quote={quote} initialLines={initialLines} />
         </Surface>
         <div className="space-y-4">
           <Surface>

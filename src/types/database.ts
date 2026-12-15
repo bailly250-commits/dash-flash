@@ -3,6 +3,14 @@ export type InvoiceStatus = "draft" | "issued" | "cancelled";
 export type AppointmentStatus = "scheduled" | "cancelled";
 export type AlertKind = "quote_follow_up" | "invoice_overdue";
 
+type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
 type Table<Row, Insert, Update = Partial<Insert>> = {
   Row: Row;
   Insert: Insert;
@@ -205,10 +213,45 @@ export type Database = {
           updated_at?: string;
         }
       >;
+      document_lines: Table<
+        {
+          id: string;
+          company_id: string;
+          quote_id: string | null;
+          invoice_id: string | null;
+          position: number;
+          description: string;
+          quantity: number;
+          unit_price_ht_cents: number;
+          vat_rate_basis_points: number;
+          created_at: string;
+        },
+        {
+          id?: string;
+          company_id: string;
+          quote_id?: string | null;
+          invoice_id?: string | null;
+          position: number;
+          description: string;
+          quantity: number;
+          unit_price_ht_cents: number;
+          vat_rate_basis_points: number;
+          created_at?: string;
+        }
+      >;
     };
     Views: Record<string, never>;
     Functions: {
       current_company_id: { Args: Record<string, never>; Returns: string | null };
+      save_document_with_lines: {
+        Args: {
+          p_kind: string;
+          p_document: Json;
+          p_manage_lines: boolean;
+          p_lines: Json;
+        };
+        Returns: string;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

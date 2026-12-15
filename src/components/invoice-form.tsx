@@ -1,17 +1,20 @@
 "use client";
 
 import { useActionState } from "react";
-import type { InvoiceRow } from "@/lib/queries";
+import type { DocumentLineRow, InvoiceRow } from "@/lib/queries";
 import { saveInvoiceAction } from "@/app/actions/invoices";
-import { FormError, SelectField, SubmitButton, TextAreaField, TextField, AmountFields } from "./form-ui";
+import { DocumentLinesEditor } from "./document-lines-editor";
+import { FormError, SelectField, SubmitButton, TextAreaField, TextField } from "./form-ui";
 
 export function InvoiceForm({
   clients,
   invoice,
+  initialLines = [],
   today,
 }: {
   clients: { id: string; name: string }[];
   invoice?: InvoiceRow;
+  initialLines?: DocumentLineRow[];
   today: string;
 }) {
   const [state, action] = useActionState(saveInvoiceAction, {});
@@ -38,10 +41,17 @@ export function InvoiceForm({
           ))}
         </SelectField>
       </div>
-      <AmountFields
-        amountHtCents={invoice?.amount_ht_cents}
-        vatAmountCents={invoice?.vat_amount_cents}
-        totalAmountCents={invoice?.total_amount_cents}
+      <DocumentLinesEditor
+        initialLines={initialLines}
+        legacyTotals={
+          invoice && initialLines.length === 0
+            ? {
+                amountHtCents: invoice.amount_ht_cents,
+                vatAmountCents: invoice.vat_amount_cents,
+                totalAmountCents: invoice.total_amount_cents,
+              }
+            : undefined
+        }
       />
       <div className="grid gap-5 sm:grid-cols-3">
         <TextField

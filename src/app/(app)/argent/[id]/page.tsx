@@ -30,15 +30,26 @@ export default async function InvoiceDetailPage({
     getWorkspace(),
   ]);
   if (workspace.status !== "ready") return null;
-  const { data: invoice, error } = await workspace.supabase
-    .from("invoices")
-    .select(
-      "id, invoice_number, client_id, amount_ht_cents, vat_amount_cents, total_amount_cents, invoice_date, due_date, status, notes, created_at",
-    )
-    .eq("company_id", workspace.companyId)
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw new Error("Impossible de charger cette facture.");
+  const [
+    { data: invoice, error },
+    { data: initialLines, error: linesError },
+  ] = await Promise.all([
+    workspace.supabase
+      .from("invoices")
+      .select(
+        "id, invoice_number, client_id, amount_ht_cents, vat_amount_cents, total_amount_cents, invoice_date, due_date, status, notes, created_at",
+      )
+      .eq("company_id", workspace.companyId)
+      .eq("id", id)
+      .maybeSingle(),
+    workspace.supabase
+      .from("document_lines")
+      .select("id, position, description, quantity, unit_price_ht_cents, vat_rate_basis_points")
+      .eq("company_id", workspace.companyId)
+      .eq("invoice_id", id)
+      .order("position"),
+  ]);
+  if (error || linesError) throw new Error("Impossible de charger cette facture.");
   if (!invoice) notFound();
 
   const [{ data: payments, error: paymentError }, clientNames] = await Promise.all([
@@ -101,7 +112,12 @@ export default async function InvoiceDetailPage({
       <div className="grid gap-4 lg:grid-cols-[1.4fr_0.8fr]">
         <Surface>
           <h2 className="mb-5 font-bold text-slate-950">Modifier la facture</h2>
-          <InvoiceForm clients={clients} invoice={invoice} today={todayInParis()} />
+          <InvoiceForm
+            clients={clients}
+            invoice={invoice}
+            initialLines={initialLines}
+            today={todayInParis()}
+          />
         </Surface>
         <div className="space-y-4">
           <Surface>

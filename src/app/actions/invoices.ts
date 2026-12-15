@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { parseEuroAmount, textField } from "@/lib/format";
 import { getWorkspaceForAction } from "@/lib/supabase/workspace";
-import { documentAmounts, isValidDate } from "@/lib/validation";
+import { documentAmounts, documentLines, isValidDate } from "@/lib/validation";
 import type { FormState } from "@/types/forms";
 
 export async function saveInvoiceAction(
@@ -21,7 +21,8 @@ export async function saveInvoiceAction(
   const dueDate = textField(formData, "due_date");
   const status = textField(formData, "status");
   const notes = textField(formData, "notes");
-  const amounts = documentAmounts(formData);
+  const parsedLines = documentLines(formData);
+  const amounts = parsedLines.managed ? null : documentAmounts(formData);
   if (!invoiceNumber || invoiceNumber.length > 80 || !clientId) {
     return { error: "Le numéro de facture et le client sont obligatoires." };
   }
@@ -32,7 +33,11 @@ export async function saveInvoiceAction(
     return { error: "L’échéance ne peut pas précéder la date d’émission." };
   }
   if (notes.length > 4000) return { error: "Les notes sont trop longues (4 000 caractères maximum)." };
-  if (!amounts) {
+  if (parsedLines.error) return { error: parsedLines.error };
+  if (parsedLines.managed && parsedLines.lines?.length === 0 && !id) {
+    return { error: "Ajoutez au moins une ligne détaillée à la facture." };
+  }
+  if (!parsedLines.managed && !amounts) {
     return { error: "Vérifiez les montants HT, TVA et TTC (TTC = HT + TVA)." };
   }
   if (
@@ -43,28 +48,21 @@ export async function saveInvoiceAction(
   }
 
   const values = {
+    ...(id ? { id } : {}),
     invoice_number: invoiceNumber,
     client_id: clientId,
     invoice_date: invoiceDate,
     due_date: dueDate,
     status: status as "draft" | "issued" | "cancelled",
-    ...amounts,
+    ...(amounts ?? {}),
     notes: notes || null,
   };
-  const query = id
-    ? workspace.supabase
-        .from("invoices")
-        .update(values)
-        .eq("company_id", workspace.companyId)
-        .eq("id", id)
-        .select("id")
-        .maybeSingle()
-    : workspace.supabase
-        .from("invoices")
-        .insert({ ...values, company_id: workspace.companyId })
-        .select("id")
-        .single();
-  const { data, error } = await query;
+  const { data, error } = await workspace.supabase.rpc("save_document_with_lines", {
+    p_kind: "invoice",
+    p_document: values,
+    p_manage_lines: parsedLines.managed,
+    p_lines: parsedLines.lines,
+  });
   if (error || !data) {
     return {
       error:
@@ -75,7 +73,7 @@ export async function saveInvoiceAction(
   }
   revalidatePath("/argent");
   revalidatePath("/");
-  redirect(`/argent/${data.id}`);
+  redirect(`/argent/${data}`);
 }
 
 export async function deleteInvoiceAction(formData: FormData) {

@@ -5,8 +5,8 @@ Dash Flash est un MVP mobile-first pour les TPE et artisans. Il met en avant l�
 ## Fonctions du MVP
 
 - **Flash Pilote** : les trois actions les plus prioritaires, classées selon une règle explicable (factures les plus anciennes en retard, devis à relancer, puis rendez-vous à venir). Les relances sont préparées pour validation par l’utilisateur; aucun message n’est envoyé automatiquement.
-- **Radar Devis** : création, modification, envoi, acceptation, refus et dates de relance.
-- **Radar Argent** : factures, échéances, règlements partiels ou complets et restant dû calculé à partir des paiements.
+- **Radar Devis** : création, modification, envoi, acceptation, refus, dates de relance et lignes détaillées avec calcul automatique des montants.
+- **Radar Argent** : factures, lignes détaillées, échéances, règlements partiels ou complets et restant dû calculé à partir des paiements.
 - **Agenda Flash** : calendrier mensuel, rendez-vous associés aux clients, modification et annulation; rendez-vous du jour affichés dans Flash.
 - **Clients** : coordonnées, devis, factures et totaux facturés, encaissés et dus.
 - **Mon entreprise** : coordonnées professionnelles et informations légales enregistrées par entreprise, réutilisées dans les aperçus PDF.
@@ -14,9 +14,9 @@ Dash Flash est un MVP mobile-first pour les TPE et artisans. Il met en avant l�
 - **Authentification** : inscription, confirmation d’adresse e-mail, connexion et déconnexion.
 - **Sécurité** : isolation multi-entreprise par RLS; aucune clé d’administration n’est utilisée par l’application.
 
-Les montants des devis et factures sont entrés par l’utilisateur. Dash Flash n’invente aucune dette, échéance ou transaction.
+Les prestations, quantités, prix unitaires HT et taux de TVA sont saisis par l’utilisateur. Dash Flash calcule les totaux HT, TVA et TTC à partir de ces lignes et n’invente aucune prestation, aucun prix, aucune dette, échéance ou transaction. Les anciens devis et factures restent inchangés et conservent leurs montants; ils peuvent être détaillés lors d’une modification.
 
-Les PDF sont des aperçus imprimables créés avec les données enregistrées. Les coordonnées professionnelles sont propres à chaque entreprise et modifiables depuis « Mon entreprise ». Les détails des prestations et certaines mentions applicables ne sont pas gérés : les informations manquantes ou à vérifier sont signalées, et les documents ne sont donc pas présentés comme définitifs ou juridiquement conformes. L’impression ou l’enregistrement PDF ne constitue pas une facturation électronique réglementaire.
+Les PDF sont des aperçus imprimables créés avec les données enregistrées. Les coordonnées professionnelles sont propres à chaque entreprise et modifiables depuis « Mon entreprise ». Les informations manquantes ou à vérifier sont signalées, et les documents ne sont donc pas présentés comme définitifs ou juridiquement conformes. L’impression ou l’enregistrement PDF ne constitue pas une facturation électronique réglementaire.
 
 ## Installation locale
 
@@ -39,7 +39,7 @@ Renseignez dans `.env.local` les valeurs du projet Supabase indiqué ci-dessous.
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
    ```
 
-3. Dans le **SQL Editor**, pour un nouveau projet vide, appliquez dans l’ordre les migrations du dossier `supabase/migrations` : `20261214190000_initial_schema.sql`, `20261215110000_agenda_appointments.sql`, puis `20261215120000_company_business_details.sql`. Si les migrations précédentes ont déjà été installées, n’exécutez pas à nouveau les anciennes migrations : appliquez uniquement les migrations qui manquent, en particulier `20261215120000_company_business_details.sql` pour les informations de l’entreprise.
+3. Dans le **SQL Editor**, pour un nouveau projet vide, appliquez dans l’ordre les migrations du dossier `supabase/migrations` : `20261214190000_initial_schema.sql`, `20261215110000_agenda_appointments.sql`, `20261215120000_company_business_details.sql`, puis `20261215130000_document_lines.sql`. Si les migrations précédentes ont déjà été installées, ne les réexécutez pas : appliquez uniquement les migrations manquantes, notamment `20261215130000_document_lines.sql` pour les lignes détaillées.
 4. Dans **Authentication → Providers**, activez l’authentification par e-mail. Configurez la confirmation des e-mails selon votre environnement.
 5. Dans **Authentication → URL Configuration**, définissez la Site URL locale (`http://localhost:3000`) et autorisez `http://localhost:3000/auth/callback` ainsi que `https://<votre-domaine>/auth/callback`.
 6. Au premier compte, le déclencheur SQL crée l’entreprise et le profil depuis le nom d’entreprise fourni à l’inscription. L’application ne reçoit jamais le droit de choisir un autre `company_id`.

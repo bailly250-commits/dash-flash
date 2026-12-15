@@ -21,7 +21,11 @@ export default async function InvoicePdfPage({
   const [{ id }, workspace] = await Promise.all([params, getWorkspace()]);
   if (workspace.status !== "ready") return null;
 
-  const [{ data: invoice, error }, { data: company, error: companyError }] =
+  const [
+    { data: invoice, error },
+    { data: company, error: companyError },
+    { data: lines, error: linesError },
+  ] =
     await Promise.all([
       workspace.supabase
         .from("invoices")
@@ -38,8 +42,14 @@ export default async function InvoicePdfPage({
         )
         .eq("id", workspace.companyId)
         .maybeSingle(),
+      workspace.supabase
+        .from("document_lines")
+        .select("id, position, description, quantity, unit_price_ht_cents, vat_rate_basis_points")
+        .eq("company_id", workspace.companyId)
+        .eq("invoice_id", id)
+        .order("position"),
     ]);
-  if (error || companyError) throw new Error("Impossible de préparer cette facture.");
+  if (error || companyError || linesError) throw new Error("Impossible de préparer cette facture.");
   if (!invoice || !company) notFound();
 
   const [
@@ -67,7 +77,7 @@ export default async function InvoicePdfPage({
   const paidCents = payments.reduce((sum, payment) => sum + payment.amount_cents, 0);
   const warnings = [
     ...getMissingCompanyDetails(company),
-    "Description détaillée des prestations, quantités, prix unitaires et taux de TVA non enregistrés.",
+    ...(lines.length ? [] : ["Aucune ligne détaillée n’est enregistrée pour cette facture."]),
     "Moyen et coordonnées de paiement non enregistrés.",
     "Mentions et conditions de paiement applicables, dont les pénalités de retard le cas échéant, à vérifier.",
     "Les mentions obligatoires propres à votre activité restent à vérifier.",
@@ -88,6 +98,7 @@ export default async function InvoicePdfPage({
       amountHtCents={invoice.amount_ht_cents}
       vatAmountCents={invoice.vat_amount_cents}
       totalAmountCents={invoice.total_amount_cents}
+      lines={lines}
       notes={invoice.notes}
       warnings={warnings}
       backHref={`/argent/${invoice.id}`}

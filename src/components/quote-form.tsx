@@ -1,17 +1,20 @@
 "use client";
 
 import { useActionState } from "react";
-import type { QuoteRow } from "@/lib/queries";
+import type { DocumentLineRow, QuoteRow } from "@/lib/queries";
 import { saveQuoteAction } from "@/app/actions/quotes";
-import { FormError, SelectField, SubmitButton, TextAreaField, TextField, AmountFields } from "./form-ui";
+import { DocumentLinesEditor } from "./document-lines-editor";
+import { FormError, SelectField, SubmitButton, TextAreaField, TextField } from "./form-ui";
 
 export function QuoteForm({
   clients,
   quote,
+  initialLines = [],
   initialClientId,
 }: {
   clients: { id: string; name: string }[];
   quote?: QuoteRow;
+  initialLines?: DocumentLineRow[];
   initialClientId?: string;
 }) {
   const [state, action] = useActionState(saveQuoteAction, {});
@@ -38,10 +41,17 @@ export function QuoteForm({
           ))}
         </SelectField>
       </div>
-      <AmountFields
-        amountHtCents={quote?.amount_ht_cents}
-        vatAmountCents={quote?.vat_amount_cents}
-        totalAmountCents={quote?.total_amount_cents}
+      <DocumentLinesEditor
+        initialLines={initialLines}
+        legacyTotals={
+          quote && initialLines.length === 0
+            ? {
+                amountHtCents: quote.amount_ht_cents,
+                vatAmountCents: quote.vat_amount_cents,
+                totalAmountCents: quote.total_amount_cents,
+              }
+            : undefined
+        }
       />
       <div className="grid gap-5 sm:grid-cols-3">
         <SelectField label="Statut" name="status" defaultValue={quote?.status ?? "draft"}>

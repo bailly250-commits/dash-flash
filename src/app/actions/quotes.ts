@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { textField, todayInParis } from "@/lib/format";
 import { getWorkspaceForAction } from "@/lib/supabase/workspace";
-import { documentAmounts, isValidDate } from "@/lib/validation";
+import { documentAmounts, documentLines, isValidDate } from "@/lib/validation";
 import type { FormState } from "@/types/forms";
 
 export async function saveQuoteAction(
@@ -21,12 +21,17 @@ export async function saveQuoteAction(
   const sentAt = textField(formData, "sent_at");
   const followUpDate = textField(formData, "follow_up_date");
   const notes = textField(formData, "notes");
-  const amounts = documentAmounts(formData);
+  const parsedLines = documentLines(formData);
+  const amounts = parsedLines.managed ? null : documentAmounts(formData);
   if (!quoteNumber || quoteNumber.length > 80 || !clientId) {
     return { error: "Le numéro du devis et le client sont obligatoires." };
   }
   if (notes.length > 4000) return { error: "Les notes sont trop longues (4 000 caractères maximum)." };
-  if (!amounts) {
+  if (parsedLines.error) return { error: parsedLines.error };
+  if (parsedLines.managed && parsedLines.lines?.length === 0 && !id) {
+    return { error: "Ajoutez au moins une ligne détaillée au devis." };
+  }
+  if (!parsedLines.managed && !amounts) {
     return { error: "Vérifiez les montants HT, TVA et TTC (TTC = HT + TVA)." };
   }
   if (!["draft", "sent", "accepted", "rejected"].includes(status)) {
@@ -40,9 +45,10 @@ export async function saveQuoteAction(
   }
 
   const values = {
+    ...(id ? { id } : {}),
     quote_number: quoteNumber,
     client_id: clientId,
-    ...amounts,
+    ...(amounts ?? {}),
     status: status as "draft" | "sent" | "accepted" | "rejected",
     sent_at:
       status === "draft"
@@ -55,20 +61,12 @@ export async function saveQuoteAction(
     follow_up_date: status === "sent" ? followUpDate || null : null,
     notes: notes || null,
   };
-  const query = id
-    ? workspace.supabase
-        .from("quotes")
-        .update(values)
-        .eq("company_id", workspace.companyId)
-        .eq("id", id)
-        .select("id")
-        .maybeSingle()
-    : workspace.supabase
-        .from("quotes")
-        .insert({ ...values, company_id: workspace.companyId })
-        .select("id")
-        .single();
-  const { data, error } = await query;
+  const { data, error } = await workspace.supabase.rpc("save_document_with_lines", {
+    p_kind: "quote",
+    p_document: values,
+    p_manage_lines: parsedLines.managed,
+    p_lines: parsedLines.lines,
+  });
   if (error || !data) {
     return {
       error:
@@ -79,7 +77,7 @@ export async function saveQuoteAction(
   }
   revalidatePath("/devis");
   revalidatePath("/");
-  redirect(`/devis/${data.id}`);
+  redirect(`/devis/${data}`);
 }
 
 export async function deleteQuoteAction(formData: FormData) {

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { PrintDocumentButton } from "@/components/print-document-button";
 import { formatDate, formatMoney } from "@/lib/format";
+import { calculateLineTotals, formatScaledDecimal } from "@/lib/document-lines";
+import type { DocumentLineRow } from "@/lib/queries";
 
 type PdfDocumentProps = {
   kind: "Devis" | "Facture";
@@ -28,6 +30,7 @@ type PdfDocumentProps = {
   amountHtCents: number;
   vatAmountCents: number;
   totalAmountCents: number;
+  lines: DocumentLineRow[];
   notes: string | null;
   warnings: string[];
   backHref: string;
@@ -48,6 +51,7 @@ export function PdfDocument({
   amountHtCents,
   vatAmountCents,
   totalAmountCents,
+  lines,
   notes,
   warnings,
   backHref,
@@ -129,6 +133,46 @@ export function PdfDocument({
           ))}
         </section>
 
+        {lines.length ? (
+          <section className="pdf-lines">
+            <h3>Détail des prestations</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Désignation</th>
+                  <th>Qté</th>
+                  <th>Prix unitaire HT</th>
+                  <th>TVA</th>
+                  <th>Total HT</th>
+                  <th>Total TTC</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lines.map((line) => {
+                  const totals = calculateLineTotals(
+                    Math.round(line.quantity * 1000),
+                    line.unit_price_ht_cents,
+                    line.vat_rate_basis_points,
+                  );
+                  if (!totals) {
+                    throw new Error("Une ligne du document dépasse la limite de calcul.");
+                  }
+                  return (
+                    <tr key={line.id}>
+                      <td>{line.description}</td>
+                      <td>{formatScaledDecimal(Math.round(line.quantity * 1000), 3)}</td>
+                      <td>{formatMoney(line.unit_price_ht_cents)}</td>
+                      <td>{formatScaledDecimal(line.vat_rate_basis_points, 2)} %</td>
+                      <td>{formatMoney(totals.amountHtCents)}</td>
+                      <td>{formatMoney(totals.totalAmountCents)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
+        ) : null}
+
         <section className="pdf-amounts">
           <h3>Récapitulatif des montants</h3>
           <p>
@@ -143,10 +187,11 @@ export function PdfDocument({
             <span>Total toutes taxes comprises (TTC)</span>
             <strong>{formatMoney(totalAmountCents)}</strong>
           </p>
-          <p className="pdf-amounts-note">
-            Le détail des prestations, les quantités, les prix unitaires et le
-            taux de TVA ne sont pas enregistrés dans Dash Flash.
-          </p>
+          {!lines.length ? (
+            <p className="pdf-amounts-note">
+              Aucune ligne détaillée n’est enregistrée pour ce document.
+            </p>
+          ) : null}
         </section>
 
         {payments ? (

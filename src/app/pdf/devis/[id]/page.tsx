@@ -22,7 +22,11 @@ export default async function QuotePdfPage({
   const [{ id }, workspace] = await Promise.all([params, getWorkspace()]);
   if (workspace.status !== "ready") return null;
 
-  const [{ data: quote, error }, { data: company, error: companyError }] =
+  const [
+    { data: quote, error },
+    { data: company, error: companyError },
+    { data: lines, error: linesError },
+  ] =
     await Promise.all([
       workspace.supabase
         .from("quotes")
@@ -39,8 +43,14 @@ export default async function QuotePdfPage({
         )
         .eq("id", workspace.companyId)
         .maybeSingle(),
+      workspace.supabase
+        .from("document_lines")
+        .select("id, position, description, quantity, unit_price_ht_cents, vat_rate_basis_points")
+        .eq("company_id", workspace.companyId)
+        .eq("quote_id", id)
+        .order("position"),
     ]);
-  if (error || companyError) throw new Error("Impossible de préparer ce devis.");
+  if (error || companyError || linesError) throw new Error("Impossible de préparer ce devis.");
   if (!quote || !company) notFound();
 
   const { data: client, error: clientError } = await workspace.supabase
@@ -54,7 +64,7 @@ export default async function QuotePdfPage({
 
   const warnings = [
     ...getMissingCompanyDetails(company),
-    "Description détaillée des prestations, quantités, prix unitaires et taux de TVA non enregistrés.",
+    ...(lines.length ? [] : ["Aucune ligne détaillée n’est enregistrée pour ce devis."]),
     "Durée de validité et conditions du devis non enregistrées.",
     "Les mentions obligatoires propres à votre activité restent à vérifier.",
     ...(client.address ? [] : ["Adresse du client non renseignée."]),
@@ -74,6 +84,7 @@ export default async function QuotePdfPage({
       amountHtCents={quote.amount_ht_cents}
       vatAmountCents={quote.vat_amount_cents}
       totalAmountCents={quote.total_amount_cents}
+      lines={lines}
       notes={quote.notes}
       warnings={warnings}
       backHref={`/devis/${quote.id}`}

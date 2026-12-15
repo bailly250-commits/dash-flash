@@ -141,6 +141,7 @@ textarea {
 }
 
 .pdf-party h3,
+.pdf-lines h3,
 .pdf-amounts h3,
 .pdf-payments h3,
 .pdf-notes h3 {
@@ -200,6 +201,39 @@ textarea {
 .pdf-dates strong,
 .pdf-amounts strong,
 .pdf-payments strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.pdf-lines {
+  margin-top: 2rem;
+  overflow-x: auto;
+}
+
+.pdf-lines table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 8.5pt;
+}
+
+.pdf-lines th,
+.pdf-lines td {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.55rem 0.35rem;
+  text-align: right;
+  vertical-align: top;
+}
+
+.pdf-lines th {
+  color: #475569;
+  font-size: 8pt;
+}
+
+.pdf-lines th:first-child,
+.pdf-lines td:first-child {
+  text-align: left;
+}
+
+.pdf-lines td {
   font-variant-numeric: tabular-nums;
 }
 
@@ -302,6 +336,10 @@ textarea {
 
   .pdf-dates div {
     flex-basis: 100%;
+  }
+
+  .pdf-lines table {
+    min-width: 600px;
   }
 }
 

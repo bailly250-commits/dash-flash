@@ -31,6 +31,15 @@ export type QuoteRow = {
   notes: string | null;
 };
 
+export type DocumentLineRow = {
+  id: string;
+  position: number;
+  description: string;
+  quantity: number;
+  unit_price_ht_cents: number;
+  vat_rate_basis_points: number;
+};
+
 export type ClientDetails = {
   id: string;
   name: string;
