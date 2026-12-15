@@ -3,7 +3,15 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database";
 import { getSupabaseEnvironment } from "@/lib/supabase/env";
 
-const protectedPaths = ["/", "/devis", "/argent", "/clients"];
+const protectedPaths = [
+  "/",
+  "/devis",
+  "/argent",
+  "/clients",
+  "/agenda",
+  "/pdf/devis",
+  "/pdf/factures",
+];
 
 function isProtectedPath(pathname: string) {
   return protectedPaths.some(
