@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getSupabaseConfigurationIssue } from "@/lib/supabase/env";
+import { BrandLogo } from "@/components/brand-logo";
 import { SignInForm, SignUpForm } from "@/components/auth-forms";
 
 export const instant = false;
@@ -31,8 +32,8 @@ export default async function ConnectionPage({
   return (
     <main className="flex min-h-screen items-center justify-center px-5 py-12">
       <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
-        <Link href="/" className="text-sm font-black tracking-[0.18em] text-blue-900">
-          DASH FLASH
+        <Link href="/" aria-label="Retour à l’accueil">
+          <BrandLogo className="h-12 w-auto" />
         </Link>
         <h1 className="mt-8 text-3xl font-bold tracking-tight text-slate-950">
           Connexion

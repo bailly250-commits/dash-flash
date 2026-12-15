@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { signOutAction } from "@/app/auth/actions";
+import { BrandLogo } from "./brand-logo";
 import { BottomNav } from "./bottom-nav";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -7,10 +8,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
-          <Link href="/" className="min-w-0">
-            <span className="block text-sm font-black tracking-[0.2em] text-blue-950">
-              DASH FLASH
-            </span>
+          <Link href="/" className="flex min-w-0 flex-col items-start gap-1">
+            <BrandLogo className="h-11 w-auto" />
             <span className="hidden text-xs text-slate-500 sm:block">
               Ton entreprise. L’essentiel, maintenant.
             </span>
