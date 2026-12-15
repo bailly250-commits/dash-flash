@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { deleteClientAction } from "@/app/actions/clients";
+import { DeleteButton } from "@/components/delete-button";
 import { EmptyState, MetricCard, PageHeader, StatusBadge, Surface } from "@/components/ui";
 import { formatDate, formatMoney, todayInParis } from "@/lib/format";
 import { getPaymentsByInvoice } from "@/lib/queries";
 import { getWorkspace } from "@/lib/supabase/workspace";
 
-type ClientDetailProps = { params: Promise<{ id: string }> };
+type ClientDetailProps = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ erreur?: string }>;
+};
 
 const quoteStatusNames = {
   draft: "Brouillon",
@@ -14,8 +19,11 @@ const quoteStatusNames = {
   rejected: "Refusé",
 } as const;
 
-export default async function ClientDetailPage({ params }: ClientDetailProps) {
-  const [{ id }, workspace] = await Promise.all([params, getWorkspace()]);
+export default async function ClientDetailPage({ params, searchParams }: ClientDetailProps) {
+  const [[{ id }, query], workspace] = await Promise.all([
+    Promise.all([params, searchParams]),
+    getWorkspace(),
+  ]);
   if (workspace.status !== "ready") return null;
 
   const { data: client, error: clientError } = await workspace.supabase
@@ -65,6 +73,20 @@ export default async function ClientDetailPage({ params }: ClientDetailProps) {
         title={client.name}
         action={{ href: `/clients/${id}/modifier`, label: "Modifier" }}
       />
+      {query.erreur ? (
+        <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">
+          {query.erreur === "documents"
+            ? "Ce client ne peut pas être supprimé car il possède des devis ou des factures."
+            : "Impossible de supprimer ce client. Réessayez."}
+        </p>
+      ) : null}
+      <div className="mb-5 flex justify-end">
+        <DeleteButton
+          action={deleteClientAction}
+          id={client.id}
+          confirmation="Supprimer définitivement ce client ? Cette action est impossible s’il possède des devis ou des factures."
+        />
+      </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <MetricCard label="Total facturé" value={formatMoney(billed)} href="#factures" />
         <MetricCard label="Total encaissé" value={formatMoney(collected)} tone="green" href="#factures" />

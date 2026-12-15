@@ -78,6 +78,49 @@ export async function saveInvoiceAction(
   redirect(`/argent/${data.id}`);
 }
 
+export async function deleteInvoiceAction(formData: FormData) {
+  const workspace = await getWorkspaceForAction();
+  if ("error" in workspace) redirect("/connexion?erreur=auth");
+
+  const id = textField(formData, "id");
+  if (!id) redirect("/argent?erreur=suppression");
+
+  const { data: invoice, error: invoiceError } = await workspace.supabase
+    .from("invoices")
+    .select("id, client_id")
+    .eq("company_id", workspace.companyId)
+    .eq("id", id)
+    .maybeSingle();
+  if (invoiceError) redirect(`/argent/${id}?erreur=suppression`);
+  if (!invoice) redirect("/argent");
+
+  const { data: payments, error: paymentError } = await workspace.supabase
+    .from("payments")
+    .select("id")
+    .eq("company_id", workspace.companyId)
+    .eq("invoice_id", id)
+    .limit(1);
+  if (paymentError) redirect(`/argent/${id}?erreur=suppression`);
+  if (payments.length > 0) redirect(`/argent/${id}?erreur=reglements`);
+
+  const { data, error } = await workspace.supabase
+    .from("invoices")
+    .delete()
+    .eq("company_id", workspace.companyId)
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+  if (error) {
+    redirect(`/argent/${id}?erreur=${error.code === "23503" ? "reglements" : "suppression"}`);
+  }
+  if (!data) redirect("/argent");
+
+  revalidatePath("/argent");
+  revalidatePath("/");
+  revalidatePath(`/clients/${invoice.client_id}`);
+  redirect("/argent");
+}
+
 export async function addPaymentAction(
   _previousState: FormState,
   formData: FormData,

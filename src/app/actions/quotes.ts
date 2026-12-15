@@ -82,6 +82,37 @@ export async function saveQuoteAction(
   redirect(`/devis/${data.id}`);
 }
 
+export async function deleteQuoteAction(formData: FormData) {
+  const workspace = await getWorkspaceForAction();
+  if ("error" in workspace) redirect("/connexion?erreur=auth");
+
+  const id = textField(formData, "id");
+  if (!id) redirect("/devis?erreur=suppression");
+
+  const { data: quote, error: quoteError } = await workspace.supabase
+    .from("quotes")
+    .select("id, client_id")
+    .eq("company_id", workspace.companyId)
+    .eq("id", id)
+    .maybeSingle();
+  if (quoteError) redirect(`/devis/${id}?erreur=suppression`);
+  if (!quote) redirect("/devis");
+
+  const { data, error } = await workspace.supabase
+    .from("quotes")
+    .delete()
+    .eq("company_id", workspace.companyId)
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) redirect(`/devis/${id}?erreur=suppression`);
+
+  revalidatePath("/devis");
+  revalidatePath("/");
+  revalidatePath(`/clients/${quote.client_id}`);
+  redirect("/devis");
+}
+
 export async function changeQuoteStatusAction(formData: FormData) {
   const workspace = await getWorkspaceForAction();
   if ("error" in workspace) redirect("/connexion?erreur=auth");

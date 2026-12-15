@@ -64,3 +64,54 @@ export async function saveClientAction(
   revalidatePath("/clients");
   redirect(`/clients/${data.id}`);
 }
+
+export async function deleteClientAction(formData: FormData) {
+  const workspace = await getWorkspaceForAction();
+  if ("error" in workspace) redirect("/connexion?erreur=auth");
+
+  const id = textField(formData, "id");
+  if (!id) redirect("/clients?erreur=suppression");
+
+  const { data: client, error: clientError } = await workspace.supabase
+    .from("clients")
+    .select("id")
+    .eq("company_id", workspace.companyId)
+    .eq("id", id)
+    .maybeSingle();
+  if (clientError) redirect(`/clients/${id}?erreur=suppression`);
+  if (!client) redirect("/clients");
+
+  const [quotes, invoices] = await Promise.all([
+    workspace.supabase
+      .from("quotes")
+      .select("id")
+      .eq("company_id", workspace.companyId)
+      .eq("client_id", id)
+      .limit(1),
+    workspace.supabase
+      .from("invoices")
+      .select("id")
+      .eq("company_id", workspace.companyId)
+      .eq("client_id", id)
+      .limit(1),
+  ]);
+  if (quotes.error || invoices.error) {
+    redirect(`/clients/${id}?erreur=suppression`);
+  }
+  if (quotes.data.length > 0 || invoices.data.length > 0) {
+    redirect(`/clients/${id}?erreur=documents`);
+  }
+
+  const { data, error } = await workspace.supabase
+    .from("clients")
+    .delete()
+    .eq("company_id", workspace.companyId)
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) redirect(`/clients/${id}?erreur=suppression`);
+
+  revalidatePath("/clients");
+  revalidatePath("/");
+  redirect("/clients");
+}

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { deleteInvoiceAction } from "@/app/actions/invoices";
+import { DeleteButton } from "@/components/delete-button";
 import { InvoiceForm } from "@/components/invoice-form";
 import { PaymentForm } from "@/components/payment-form";
 import { PageHeader, StatusBadge, Surface } from "@/components/ui";
@@ -18,10 +20,15 @@ const statusNames = {
 
 export default async function InvoiceDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ erreur?: string }>;
 }) {
-  const [{ id }, workspace] = await Promise.all([params, getWorkspace()]);
+  const [[{ id }, query], workspace] = await Promise.all([
+    Promise.all([params, searchParams]),
+    getWorkspace(),
+  ]);
   if (workspace.status !== "ready") return null;
   const { data: invoice, error } = await workspace.supabase
     .from("invoices")
@@ -62,6 +69,20 @@ export default async function InvoiceDetailPage({
         title="Détail de la facture"
         description={`Client · ${clientNames.get(invoice.client_id) ?? "Client"}`}
       />
+      {query.erreur ? (
+        <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">
+          {query.erreur === "reglements"
+            ? "Cette facture ne peut pas être supprimée car elle possède des règlements."
+            : "Impossible de supprimer cette facture. Réessayez."}
+        </p>
+      ) : null}
+      <div className="mb-5 flex justify-end">
+        <DeleteButton
+          action={deleteInvoiceAction}
+          id={invoice.id}
+          confirmation="Supprimer définitivement cette facture ? Une facture ayant des règlements ne peut pas être supprimée."
+        />
+      </div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <StatusBadge tone={tone}>{statusNames[category]}</StatusBadge>
         <div className="text-right">

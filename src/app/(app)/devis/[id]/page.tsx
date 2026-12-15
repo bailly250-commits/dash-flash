@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { changeQuoteStatusAction } from "@/app/actions/quotes";
+import { changeQuoteStatusAction, deleteQuoteAction } from "@/app/actions/quotes";
+import { DeleteButton } from "@/components/delete-button";
 import { QuoteForm } from "@/components/quote-form";
 import { PageHeader, StatusBadge, Surface } from "@/components/ui";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -56,6 +57,18 @@ export default async function QuoteDetailPage({
         title="Détail du devis"
         description={`Créé le ${formatDate(quote.created_at)}`}
       />
+      {query.erreur ? (
+        <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">
+          Impossible de supprimer ce devis. Réessayez.
+        </p>
+      ) : null}
+      <div className="mb-5 flex justify-end">
+        <DeleteButton
+          action={deleteQuoteAction}
+          id={quote.id}
+          confirmation="Supprimer définitivement ce devis ? Cette action est irréversible."
+        />
+      </div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <StatusBadge tone={statusTone}>{statusNames[quote.status]}</StatusBadge>
         <p className="text-2xl font-bold tabular-nums">{formatMoney(quote.total_amount_cents)}</p>
