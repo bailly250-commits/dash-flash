@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { PdfDocument } from "@/components/pdf-document";
+import { getMissingCompanyDetails } from "@/lib/company-details";
 import { getWorkspace } from "@/lib/supabase/workspace";
 
 export const instant = false;
@@ -33,7 +34,9 @@ export default async function QuotePdfPage({
         .maybeSingle(),
       workspace.supabase
         .from("companies")
-        .select("name")
+        .select(
+          "name, address, postal_code, city, phone, email, siret, vat_number, legal_information",
+        )
         .eq("id", workspace.companyId)
         .maybeSingle(),
     ]);
@@ -50,7 +53,7 @@ export default async function QuotePdfPage({
   if (!client) notFound();
 
   const warnings = [
-    "Coordonnées professionnelles et identifiants légaux de l’entreprise (par exemple SIREN/SIRET) non enregistrés.",
+    ...getMissingCompanyDetails(company),
     "Description détaillée des prestations, quantités, prix unitaires et taux de TVA non enregistrés.",
     "Durée de validité et conditions du devis non enregistrées.",
     "Les mentions obligatoires propres à votre activité restent à vérifier.",
@@ -62,7 +65,7 @@ export default async function QuotePdfPage({
       kind="Devis"
       number={quote.quote_number}
       status={statusNames[quote.status]}
-      companyName={company.name}
+      company={company}
       client={client}
       dates={[
         { label: "Établi le", value: quote.created_at },

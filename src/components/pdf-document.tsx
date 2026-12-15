@@ -7,7 +7,17 @@ type PdfDocumentProps = {
   kind: "Devis" | "Facture";
   number: string;
   status: string;
-  companyName: string;
+  company: {
+    name: string;
+    address: string | null;
+    postal_code: string | null;
+    city: string | null;
+    phone: string | null;
+    email: string | null;
+    siret: string | null;
+    vat_number: string | null;
+    legal_information: string | null;
+  };
   client: {
     name: string;
     email: string | null;
@@ -32,7 +42,7 @@ export function PdfDocument({
   kind,
   number,
   status,
-  companyName,
+  company,
   client,
   dates,
   amountHtCents,
@@ -88,8 +98,18 @@ export function PdfDocument({
         <section className="pdf-party-grid" aria-label="Coordonnées">
           <div className="pdf-party">
             <h3>Entreprise</h3>
-            <p className="pdf-party-name">{companyName}</p>
-            <p>Coordonnées professionnelles et identifiants légaux non enregistrés</p>
+            <p className="pdf-party-name">{company.name}</p>
+            {company.address ? <p>{company.address}</p> : null}
+            {[company.postal_code, company.city].filter(Boolean).length ? (
+              <p>{[company.postal_code, company.city].filter(Boolean).join(" ")}</p>
+            ) : null}
+            {company.phone ? <p>{company.phone}</p> : null}
+            {company.email ? <p>{company.email}</p> : null}
+            {company.siret ? <p>SIRET : {company.siret}</p> : null}
+            {company.vat_number ? <p>N° TVA : {company.vat_number}</p> : null}
+            {company.legal_information ? (
+              <p className="pdf-preserve-lines">{company.legal_information}</p>
+            ) : null}
           </div>
           <div className="pdf-party">
             <h3>Client</h3>

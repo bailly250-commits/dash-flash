@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { PdfDocument } from "@/components/pdf-document";
+import { getMissingCompanyDetails } from "@/lib/company-details";
 import { getWorkspace } from "@/lib/supabase/workspace";
 
 export const instant = false;
@@ -32,7 +33,9 @@ export default async function InvoicePdfPage({
         .maybeSingle(),
       workspace.supabase
         .from("companies")
-        .select("name")
+        .select(
+          "name, address, postal_code, city, phone, email, siret, vat_number, legal_information",
+        )
         .eq("id", workspace.companyId)
         .maybeSingle(),
     ]);
@@ -63,7 +66,7 @@ export default async function InvoicePdfPage({
 
   const paidCents = payments.reduce((sum, payment) => sum + payment.amount_cents, 0);
   const warnings = [
-    "Coordonnées professionnelles et identifiants légaux de l’entreprise (par exemple SIREN/SIRET) non enregistrés.",
+    ...getMissingCompanyDetails(company),
     "Description détaillée des prestations, quantités, prix unitaires et taux de TVA non enregistrés.",
     "Moyen et coordonnées de paiement non enregistrés.",
     "Mentions et conditions de paiement applicables, dont les pénalités de retard le cas échéant, à vérifier.",
@@ -76,7 +79,7 @@ export default async function InvoicePdfPage({
       kind="Facture"
       number={invoice.invoice_number}
       status={statusNames[invoice.status]}
-      companyName={company.name}
+      company={company}
       client={client}
       dates={[
         { label: "Émise le", value: invoice.invoice_date },

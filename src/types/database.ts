@@ -14,8 +14,32 @@ export type Database = {
   public: {
     Tables: {
       companies: Table<
-        { id: string; name: string; created_at: string },
-        { id?: string; name: string; created_at?: string }
+        {
+          id: string;
+          name: string;
+          address: string | null;
+          postal_code: string | null;
+          city: string | null;
+          phone: string | null;
+          email: string | null;
+          siret: string | null;
+          vat_number: string | null;
+          legal_information: string | null;
+          created_at: string;
+        },
+        {
+          id?: string;
+          name: string;
+          address?: string | null;
+          postal_code?: string | null;
+          city?: string | null;
+          phone?: string | null;
+          email?: string | null;
+          siret?: string | null;
+          vat_number?: string | null;
+          legal_information?: string | null;
+          created_at?: string;
+        }
       >;
       profiles: Table<
         {

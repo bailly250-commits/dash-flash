@@ -9,13 +9,14 @@ Dash Flash est un MVP mobile-first pour les TPE et artisans. Il met en avant l�
 - **Radar Argent** : factures, échéances, règlements partiels ou complets et restant dû calculé à partir des paiements.
 - **Agenda Flash** : calendrier mensuel, rendez-vous associés aux clients, modification et annulation; rendez-vous du jour affichés dans Flash.
 - **Clients** : coordonnées, devis, factures et totaux facturés, encaissés et dus.
+- **Mon entreprise** : coordonnées professionnelles et informations légales enregistrées par entreprise, réutilisées dans les aperçus PDF.
 - **Aperçu PDF** : impression ou enregistrement au format PDF des fiches de devis et de factures.
 - **Authentification** : inscription, confirmation d’adresse e-mail, connexion et déconnexion.
 - **Sécurité** : isolation multi-entreprise par RLS; aucune clé d’administration n’est utilisée par l’application.
 
 Les montants des devis et factures sont entrés par l’utilisateur. Dash Flash n’invente aucune dette, échéance ou transaction.
 
-Les PDF sont des aperçus imprimables créés avec les données enregistrées. Le schéma actuel ne stocke pas toutes les coordonnées légales de l’entreprise, le détail des prestations, ni l’ensemble des mentions applicables : ces manques sont signalés et les documents portent un avertissement, ils ne sont donc pas présentés comme définitifs ou juridiquement conformes. L’impression ou l’enregistrement PDF ne constitue pas une facturation électronique réglementaire.
+Les PDF sont des aperçus imprimables créés avec les données enregistrées. Les coordonnées professionnelles sont propres à chaque entreprise et modifiables depuis « Mon entreprise ». Les détails des prestations et certaines mentions applicables ne sont pas gérés : les informations manquantes ou à vérifier sont signalées, et les documents ne sont donc pas présentés comme définitifs ou juridiquement conformes. L’impression ou l’enregistrement PDF ne constitue pas une facturation électronique réglementaire.
 
 ## Installation locale
 
@@ -38,7 +39,7 @@ Renseignez dans `.env.local` les valeurs du projet Supabase indiqué ci-dessous.
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
    ```
 
-3. Dans le **SQL Editor**, pour un nouveau projet vide, appliquez dans l’ordre les migrations du dossier `supabase/migrations` : d’abord `20261214190000_initial_schema.sql`, puis `20261215110000_agenda_appointments.sql`. Si le schéma initial est déjà installé, n’exécutez pas à nouveau l’ancienne migration : appliquez uniquement `20261215110000_agenda_appointments.sql`.
+3. Dans le **SQL Editor**, pour un nouveau projet vide, appliquez dans l’ordre les migrations du dossier `supabase/migrations` : `20261214190000_initial_schema.sql`, `20261215110000_agenda_appointments.sql`, puis `20261215120000_company_business_details.sql`. Si les migrations précédentes ont déjà été installées, n’exécutez pas à nouveau les anciennes migrations : appliquez uniquement les migrations qui manquent, en particulier `20261215120000_company_business_details.sql` pour les informations de l’entreprise.
 4. Dans **Authentication → Providers**, activez l’authentification par e-mail. Configurez la confirmation des e-mails selon votre environnement.
 5. Dans **Authentication → URL Configuration**, définissez la Site URL locale (`http://localhost:3000`) et autorisez `http://localhost:3000/auth/callback` ainsi que `https://<votre-domaine>/auth/callback`.
 6. Au premier compte, le déclencheur SQL crée l’entreprise et le profil depuis le nom d’entreprise fourni à l’inscription. L’application ne reçoit jamais le droit de choisir un autre `company_id`.
