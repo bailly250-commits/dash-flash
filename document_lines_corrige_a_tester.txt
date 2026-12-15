@@ -1,0 +1,574 @@
+-- DASH FLASH
+-- DOCUMENT LINES - VERSION CORRIGEE A TESTER
+-- Ne pas executer en production sans validation.
+-- Remplace la migration originale, ne pas executer les deux.
+
+BEGIN;
+
+CREATE TABLE public.document_lines (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  company_id uuid NOT NULL
+    REFERENCES public.companies(id) ON DELETE CASCADE,
+  quote_id uuid,
+  invoice_id uuid,
+  position integer NOT NULL CHECK (position >= 0),
+  description text NOT NULL
+    CHECK (char_length(btrim(description)) BETWEEN 1 AND 300),
+  quantity numeric(12,3) NOT NULL CHECK (quantity > 0),
+  unit_price_ht_cents bigint NOT NULL
+    CHECK (unit_price_ht_cents BETWEEN 0 AND 9007199254740991),
+  vat_rate_basis_points integer NOT NULL
+    CHECK (vat_rate_basis_points BETWEEN 0 AND 10000),
+  created_at timestamptz NOT NULL DEFAULT now(),
+
+  FOREIGN KEY (company_id, quote_id)
+    REFERENCES public.quotes(company_id,id) ON DELETE CASCADE,
+
+  FOREIGN KEY (company_id, invoice_id)
+    REFERENCES public.invoices(company_id,id) ON DELETE CASCADE,
+
+  CHECK ((quote_id IS NOT NULL) <> (invoice_id IS NOT NULL)),
+
+  CHECK (
+    round(quantity * unit_price_ht_cents) <= 9007199254740991
+  )
+);
+
+CREATE UNIQUE INDEX document_lines_quote_position_key
+ON public.document_lines(company_id,quote_id,position)
+WHERE quote_id IS NOT NULL;
+
+CREATE UNIQUE INDEX document_lines_invoice_position_key
+ON public.document_lines(company_id,invoice_id,position)
+WHERE invoice_id IS NOT NULL;
+
+CREATE INDEX document_lines_company_quote_idx
+ON public.document_lines(company_id,quote_id)
+WHERE quote_id IS NOT NULL;
+
+CREATE INDEX document_lines_company_invoice_idx
+ON public.document_lines(company_id,invoice_id)
+WHERE invoice_id IS NOT NULL;
+
+ALTER TABLE public.document_lines ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY document_lines_company_isolation
+ON public.document_lines
+FOR SELECT TO authenticated
+USING (
+  company_id = (SELECT public.current_company_id())
+);
+
+REVOKE ALL ON public.document_lines
+FROM public, anon, authenticated;
+
+GRANT SELECT ON public.document_lines TO authenticated;
+
+REVOKE ALL ON public.quotes, public.invoices, public.payments
+FROM authenticated;
+
+GRANT SELECT ON public.quotes, public.invoices, public.payments
+TO authenticated;
+
+GRANT INSERT ON public.payments TO authenticated;
+
+CREATE FUNCTION public.validate_document_totals()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF NEW.amount_ht_cents IS NULL
+    OR NEW.vat_amount_cents IS NULL
+    OR NEW.total_amount_cents IS NULL
+    OR NEW.amount_ht_cents < 0
+    OR NEW.vat_amount_cents < 0
+    OR NEW.total_amount_cents < 0
+    OR NEW.amount_ht_cents > 9007199254740991
+    OR NEW.vat_amount_cents > 9007199254740991
+    OR NEW.total_amount_cents > 9007199254740991
+    OR NEW.total_amount_cents::numeric <>
+       NEW.amount_ht_cents::numeric + NEW.vat_amount_cents::numeric
+  THEN
+    RAISE EXCEPTION 'Invalid document totals';
+  END IF;
+
+  IF TG_TABLE_NAME = 'invoices'
+    AND TG_OP = 'UPDATE'
+    AND EXISTS (
+      SELECT 1 FROM public.payments
+      WHERE company_id = OLD.company_id
+        AND invoice_id = OLD.id
+    )
+  THEN
+    RAISE EXCEPTION 'Invoice with payments cannot be modified';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.validate_document_totals()
+FROM public, anon, authenticated;
+
+CREATE TRIGGER quotes_validate_totals
+BEFORE INSERT OR UPDATE ON public.quotes
+FOR EACH ROW EXECUTE FUNCTION public.validate_document_totals();
+
+CREATE TRIGGER invoices_validate_totals_and_payments
+BEFORE INSERT OR UPDATE ON public.invoices
+FOR EACH ROW EXECUTE FUNCTION public.validate_document_totals();
+
+CREATE FUNCTION public.prevent_paid_invoice_delete()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.payments
+    WHERE company_id = OLD.company_id
+      AND invoice_id = OLD.id
+  )
+  THEN
+    RAISE EXCEPTION 'Invoice with payments cannot be deleted';
+  END IF;
+
+  RETURN OLD;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.prevent_paid_invoice_delete()
+FROM public, anon, authenticated;
+
+CREATE TRIGGER invoices_prevent_paid_delete
+BEFORE DELETE ON public.invoices
+FOR EACH ROW EXECUTE FUNCTION public.prevent_paid_invoice_delete();
+
+CREATE FUNCTION public.validate_payment_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_total bigint;
+  v_status text;
+  v_paid numeric;
+BEGIN
+  IF auth.uid() IS NULL
+    OR NEW.company_id IS DISTINCT FROM public.current_company_id()
+  THEN
+    RAISE EXCEPTION 'Not authorized';
+  END IF;
+
+  IF NEW.amount_cents IS NULL OR NEW.amount_cents <= 0 THEN
+    RAISE EXCEPTION 'Invalid payment';
+  END IF;
+
+  SELECT total_amount_cents, status
+  INTO v_total, v_status
+  FROM public.invoices
+  WHERE company_id = NEW.company_id
+    AND id = NEW.invoice_id
+  FOR UPDATE;
+
+  IF NOT FOUND OR v_status <> 'issued' THEN
+    RAISE EXCEPTION 'Payment requires an issued invoice';
+  END IF;
+
+  SELECT coalesce(sum(amount_cents),0)
+  INTO v_paid
+  FROM public.payments
+  WHERE company_id = NEW.company_id
+    AND invoice_id = NEW.invoice_id;
+
+  IF v_paid + NEW.amount_cents > v_total THEN
+    RAISE EXCEPTION 'Payment exceeds balance';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.validate_payment_insert()
+FROM public, anon, authenticated;
+
+CREATE TRIGGER payments_validate_insert
+BEFORE INSERT ON public.payments
+FOR EACH ROW EXECUTE FUNCTION public.validate_payment_insert();
+
+CREATE FUNCTION public.prevent_payment_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  RAISE EXCEPTION 'Payments cannot be updated or deleted';
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.prevent_payment_mutation()
+FROM public, anon, authenticated;
+
+CREATE TRIGGER payments_prevent_mutation
+BEFORE UPDATE OR DELETE ON public.payments
+FOR EACH ROW EXECUTE FUNCTION public.prevent_payment_mutation();
+
+CREATE FUNCTION public.guard_invoice_document_line()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF TG_OP IN ('UPDATE','DELETE')
+    AND OLD.invoice_id IS NOT NULL
+  THEN
+    PERFORM 1 FROM public.invoices
+    WHERE company_id = OLD.company_id
+      AND id = OLD.invoice_id
+    FOR UPDATE;
+
+    IF EXISTS (
+      SELECT 1 FROM public.payments
+      WHERE company_id = OLD.company_id
+        AND invoice_id = OLD.invoice_id
+    )
+    THEN
+      RAISE EXCEPTION 'Cannot change lines of invoice with payments';
+    END IF;
+  END IF;
+
+  IF TG_OP <> 'DELETE'
+    AND NEW.invoice_id IS NOT NULL
+  THEN
+    PERFORM 1 FROM public.invoices
+    WHERE company_id = NEW.company_id
+      AND id = NEW.invoice_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Invoice not found';
+    END IF;
+
+    IF EXISTS (
+      SELECT 1 FROM public.payments
+      WHERE company_id = NEW.company_id
+        AND invoice_id = NEW.invoice_id
+    )
+    THEN
+      RAISE EXCEPTION 'Cannot change lines of invoice with payments';
+    END IF;
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.guard_invoice_document_line()
+FROM public, anon, authenticated;
+
+CREATE TRIGGER document_lines_guard_invoice
+BEFORE INSERT OR UPDATE OR DELETE ON public.document_lines
+FOR EACH ROW EXECUTE FUNCTION public.guard_invoice_document_line();
+
+CREATE FUNCTION public.save_document_with_lines(
+  p_kind text,
+  p_document jsonb,
+  p_manage_lines boolean,
+  p_lines jsonb
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_company uuid := public.current_company_id();
+  v_id uuid;
+  v_has_id boolean;
+  v_ht numeric;
+  v_vat numeric;
+  v_total numeric;
+  v_count integer;
+  v_line jsonb;
+  v_position integer;
+  v_q numeric;
+  v_price numeric;
+  v_rate numeric;
+  v_line_ht numeric;
+BEGIN
+  IF auth.uid() IS NULL OR v_company IS NULL THEN
+    RAISE EXCEPTION 'Authentication required';
+  END IF;
+
+  IF p_document IS NULL
+    OR jsonb_typeof(p_document) <> 'object'
+    OR p_kind IS NULL
+    OR p_kind NOT IN ('quote','invoice')
+    OR p_manage_lines IS NULL
+  THEN
+    RAISE EXCEPTION 'Invalid document request';
+  END IF;
+
+  v_has_id := nullif(p_document->>'id','') IS NOT NULL;
+
+  IF v_has_id THEN
+    v_id := (p_document->>'id')::uuid;
+  END IF;
+
+  IF nullif(p_document->>'client_id','') IS NULL
+    OR NOT EXISTS (
+      SELECT 1 FROM public.clients
+      WHERE company_id = v_company
+        AND id = (p_document->>'client_id')::uuid
+    )
+  THEN
+    RAISE EXCEPTION 'Client not in company';
+  END IF;
+
+  IF p_manage_lines THEN
+    IF p_lines IS NULL
+      OR jsonb_typeof(p_lines) <> 'array'
+    THEN
+      RAISE EXCEPTION 'Lines must be an array';
+    END IF;
+
+    v_count := jsonb_array_length(p_lines);
+
+    IF v_count < 1 OR v_count > 100 THEN
+      RAISE EXCEPTION 'Between 1 and 100 lines required';
+    END IF;
+
+    v_ht := 0;
+    v_vat := 0;
+
+    FOR v_line IN
+      SELECT value FROM jsonb_array_elements(p_lines)
+    LOOP
+      IF jsonb_typeof(v_line) <> 'object'
+        OR nullif(btrim(v_line->>'description'),'') IS NULL
+        OR char_length(btrim(v_line->>'description')) > 300
+        OR nullif(v_line->>'quantity','') IS NULL
+        OR nullif(v_line->>'unit_price_ht_cents','') IS NULL
+        OR nullif(v_line->>'vat_rate_basis_points','') IS NULL
+      THEN
+        RAISE EXCEPTION 'Invalid line';
+      END IF;
+
+      v_q := (v_line->>'quantity')::numeric;
+      v_price := (v_line->>'unit_price_ht_cents')::numeric;
+      v_rate := (v_line->>'vat_rate_basis_points')::numeric;
+
+      IF v_q <= 0
+        OR v_q > 999999999.999
+        OR v_q <> round(v_q,3)
+        OR v_price < 0
+        OR v_price > 9007199254740991
+        OR v_price <> trunc(v_price)
+        OR v_rate < 0
+        OR v_rate > 10000
+        OR v_rate <> trunc(v_rate)
+      THEN
+        RAISE EXCEPTION 'Invalid line numbers';
+      END IF;
+
+      v_line_ht := round(v_q * v_price);
+
+      IF v_line_ht > 9007199254740991 THEN
+        RAISE EXCEPTION 'Line exceeds supported limit';
+      END IF;
+
+      v_ht := v_ht + v_line_ht;
+      v_vat := v_vat + round(v_line_ht * v_rate / 10000);
+
+      IF v_ht + v_vat > 9007199254740991 THEN
+        RAISE EXCEPTION 'Totals exceed supported limit';
+      END IF;
+    END LOOP;
+
+    v_total := v_ht + v_vat;
+
+  ELSE
+    IF NOT v_has_id THEN
+      RAISE EXCEPTION 'New document requires lines';
+    END IF;
+
+    IF p_kind = 'quote' THEN
+      SELECT count(*) INTO v_count
+      FROM public.document_lines
+      WHERE company_id = v_company AND quote_id = v_id;
+    ELSE
+      SELECT count(*) INTO v_count
+      FROM public.document_lines
+      WHERE company_id = v_company AND invoice_id = v_id;
+    END IF;
+
+    IF v_count > 0 THEN
+      RAISE EXCEPTION 'Existing lines must be supplied';
+    END IF;
+
+    v_ht := (p_document->>'amount_ht_cents')::numeric;
+    v_vat := (p_document->>'vat_amount_cents')::numeric;
+    v_total := (p_document->>'total_amount_cents')::numeric;
+
+    IF v_ht IS NULL OR v_vat IS NULL OR v_total IS NULL
+      OR v_ht < 0 OR v_vat < 0 OR v_total < 0
+      OR v_ht <> trunc(v_ht)
+      OR v_vat <> trunc(v_vat)
+      OR v_total <> trunc(v_total)
+      OR v_ht > 9007199254740991
+      OR v_vat > 9007199254740991
+      OR v_total > 9007199254740991
+      OR v_total <> v_ht + v_vat
+    THEN
+      RAISE EXCEPTION 'Invalid totals';
+    END IF;
+  END IF;
+
+  IF p_kind = 'quote' THEN
+    IF v_has_id THEN
+      UPDATE public.quotes SET
+        quote_number = p_document->>'quote_number',
+        client_id = (p_document->>'client_id')::uuid,
+        amount_ht_cents = v_ht::bigint,
+        vat_amount_cents = v_vat::bigint,
+        total_amount_cents = v_total::bigint,
+        status = p_document->>'status',
+        sent_at = nullif(p_document->>'sent_at','')::timestamptz,
+        follow_up_date = nullif(p_document->>'follow_up_date','')::date,
+        notes = nullif(p_document->>'notes','')
+      WHERE company_id = v_company AND id = v_id;
+
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'Quote not found';
+      END IF;
+    ELSE
+      INSERT INTO public.quotes (
+        company_id, client_id, quote_number,
+        amount_ht_cents, vat_amount_cents,
+        total_amount_cents, status, sent_at,
+        follow_up_date, notes
+      )
+      VALUES (
+        v_company,
+        (p_document->>'client_id')::uuid,
+        p_document->>'quote_number',
+        v_ht::bigint,
+        v_vat::bigint,
+        v_total::bigint,
+        p_document->>'status',
+        nullif(p_document->>'sent_at','')::timestamptz,
+        nullif(p_document->>'follow_up_date','')::date,
+        nullif(p_document->>'notes','')
+      )
+      RETURNING id INTO v_id;
+    END IF;
+
+  ELSE
+    IF v_has_id THEN
+      PERFORM 1 FROM public.invoices
+      WHERE company_id = v_company AND id = v_id
+      FOR UPDATE;
+
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'Invoice not found';
+      END IF;
+
+      IF EXISTS (
+        SELECT 1 FROM public.payments
+        WHERE company_id = v_company AND invoice_id = v_id
+      ) THEN
+        RAISE EXCEPTION 'Invoice with payments cannot be modified';
+      END IF;
+
+      UPDATE public.invoices SET
+        invoice_number = p_document->>'invoice_number',
+        client_id = (p_document->>'client_id')::uuid,
+        amount_ht_cents = v_ht::bigint,
+        vat_amount_cents = v_vat::bigint,
+        total_amount_cents = v_total::bigint,
+        invoice_date = (p_document->>'invoice_date')::date,
+        due_date = (p_document->>'due_date')::date,
+        status = p_document->>'status',
+        notes = nullif(p_document->>'notes','')
+      WHERE company_id = v_company AND id = v_id;
+
+    ELSE
+      INSERT INTO public.invoices (
+        company_id, client_id, invoice_number,
+        amount_ht_cents, vat_amount_cents,
+        total_amount_cents, invoice_date,
+        due_date, status, notes
+      )
+      VALUES (
+        v_company,
+        (p_document->>'client_id')::uuid,
+        p_document->>'invoice_number',
+        v_ht::bigint,
+        v_vat::bigint,
+        v_total::bigint,
+        (p_document->>'invoice_date')::date,
+        (p_document->>'due_date')::date,
+        p_document->>'status',
+        nullif(p_document->>'notes','')
+      )
+      RETURNING id INTO v_id;
+    END IF;
+  END IF;
+
+  IF p_manage_lines THEN
+    IF p_kind = 'quote' THEN
+      DELETE FROM public.document_lines
+      WHERE company_id = v_company AND quote_id = v_id;
+    ELSE
+      DELETE FROM public.document_lines
+      WHERE company_id = v_company AND invoice_id = v_id;
+    END IF;
+
+    v_position := 0;
+
+    FOR v_line IN
+      SELECT value FROM jsonb_array_elements(p_lines)
+    LOOP
+      INSERT INTO public.document_lines (
+        company_id, quote_id, invoice_id,
+        position, description, quantity,
+        unit_price_ht_cents, vat_rate_basis_points
+      )
+      VALUES (
+        v_company,
+        CASE WHEN p_kind = 'quote' THEN v_id ELSE NULL END,
+        CASE WHEN p_kind = 'invoice' THEN v_id ELSE NULL END,
+        v_position,
+        btrim(v_line->>'description'),
+        (v_line->>'quantity')::numeric,
+        (v_line->>'unit_price_ht_cents')::bigint,
+        (v_line->>'vat_rate_basis_points')::integer
+      );
+
+      v_position := v_position + 1;
+    END LOOP;
+  END IF;
+
+  RETURN v_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.save_document_with_lines(
+  text,jsonb,boolean,jsonb
+) FROM public,anon,authenticated;
+
+GRANT EXECUTE ON FUNCTION public.save_document_with_lines(
+  text,jsonb,boolean,jsonb
+) TO authenticated;
+
+COMMIT;
