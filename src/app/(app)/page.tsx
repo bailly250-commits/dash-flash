@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { EmptyState, MetricCard, PageHeader, Surface } from "@/components/ui";
+import { DailyActions } from "@/components/daily-actions";
+import { MetricCard, PageHeader } from "@/components/ui";
 import { daysSince, formatMoney, formatDate, todayInParis } from "@/lib/format";
-import { getClientNames, getPaymentsByInvoice } from "@/lib/queries";
+import { selectTopDailyActions, type DailyAction } from "@/lib/daily-actions";
+import { getClientDetails, getPaymentsByInvoice } from "@/lib/queries";
 import { getWorkspace } from "@/lib/supabase/workspace";
 
 export default async function TodayPage() {
@@ -13,7 +15,7 @@ export default async function TodayPage() {
     workspace.supabase
       .from("invoices")
       .select(
-        "id, invoice_number, client_id, total_amount_cents, due_date, created_at",
+        "id, invoice_number, client_id, total_amount_cents, due_date",
       )
       .eq("company_id", workspace.companyId)
       .eq("status", "issued")
@@ -32,8 +34,9 @@ export default async function TodayPage() {
       .from("appointments")
       .select("id, client_id, appointment_date, appointment_time, address, notes")
       .eq("company_id", workspace.companyId)
-      .eq("appointment_date", today)
+      .gte("appointment_date", today)
       .eq("status", "scheduled")
+      .order("appointment_date", { ascending: true })
       .order("appointment_time", { ascending: true }),
   ]);
   if (invoiceResult.error || quoteResult.error || appointmentResult.error) {
@@ -42,60 +45,100 @@ export default async function TodayPage() {
 
   const invoices = invoiceResult.data;
   const overdueInvoiceIds = invoices.map((invoice) => invoice.id);
-  const [paymentsByInvoice, clientNames] = await Promise.all([
+  const [paymentsByInvoice, clientDetails] = await Promise.all([
     getPaymentsByInvoice(workspace.supabase, overdueInvoiceIds),
-    getClientNames(
+    getClientDetails(
       workspace.supabase,
       [
         ...invoices.map((invoice) => invoice.client_id),
         ...quoteResult.data.map((quote) => quote.client_id),
         ...appointmentResult.data.map((appointment) => appointment.client_id),
       ],
+      workspace.companyId,
     ),
   ]);
 
-  const overdueInvoices = invoices.flatMap((invoice) => {
-    const balance =
-      invoice.total_amount_cents -
-      (paymentsByInvoice.get(invoice.id) ?? 0);
-    if (balance <= 0) return [];
-    return [{
-      type: "invoice" as const,
-      id: invoice.id,
-      client: clientNames.get(invoice.client_id) ?? "Client",
-      reference: invoice.invoice_number,
-      amount: balance,
-      date: invoice.due_date,
-      age: daysSince(invoice.due_date, today),
-    }];
-  });
-  const quotesToFollowUp = quoteResult.data.flatMap((quote) => {
-    if (!quote.follow_up_date) return [];
-    return [{
-      type: "quote" as const,
-      id: quote.id,
-      client: clientNames.get(quote.client_id) ?? "Client",
-      reference: quote.quote_number,
-      amount: quote.total_amount_cents,
-      date: quote.follow_up_date,
-      age: daysSince(quote.follow_up_date, today),
-    }];
-  });
-  const alerts = [...overdueInvoices, ...quotesToFollowUp].sort(
-    (left, right) =>
-      (left.type === "invoice" ? 0 : 1) -
-        (right.type === "invoice" ? 0 : 1) ||
-      right.age - left.age,
-  );
-  const overdueTotal = overdueInvoices.reduce((sum, item) => sum + item.amount, 0);
-  const quoteTotal = quotesToFollowUp.reduce((sum, item) => sum + item.amount, 0);
+  const parisTime = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Paris",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date());
+  const clientFor = (clientId: string) => {
+    const client = clientDetails.get(clientId);
+    if (!client) throw new Error("Impossible de charger un client associé à une action.");
+    return client;
+  };
+  const actions: DailyAction[] = [
+    ...invoices.flatMap((invoice): DailyAction[] => {
+      const balance =
+        invoice.total_amount_cents -
+        (paymentsByInvoice.get(invoice.id) ?? 0);
+      if (balance <= 0) return [];
+      const client = clientFor(invoice.client_id);
+      const age = daysSince(invoice.due_date, today);
+      return [{
+        type: "invoice",
+        id: invoice.id,
+        clientName: client.name,
+        clientEmail: client.email,
+        reference: invoice.invoice_number,
+        amountCents: balance,
+        dueDate: invoice.due_date,
+        daysOverdue: age,
+        reason: `Échue depuis ${age} ${age === 1 ? "jour" : "jours"} · les factures impayées passent en premier.`,
+      }];
+    }),
+    ...quoteResult.data.flatMap((quote): DailyAction[] => {
+      if (!quote.follow_up_date) return [];
+      const client = clientFor(quote.client_id);
+      const age = daysSince(quote.follow_up_date, today);
+      return [{
+        type: "quote",
+        id: quote.id,
+        clientName: client.name,
+        clientEmail: client.email,
+        reference: quote.quote_number,
+        amountCents: quote.total_amount_cents,
+        followUpDate: quote.follow_up_date,
+        daysOverdue: age,
+        reason: `Relance prévue le ${formatDate(quote.follow_up_date)}, dépassée depuis ${age} ${age === 1 ? "jour" : "jours"} · après les factures en retard.`,
+      }];
+    }),
+    ...appointmentResult.data.flatMap((appointment): DailyAction[] => {
+      const time = appointment.appointment_time.slice(0, 5);
+      if (appointment.appointment_date === today && time < parisTime) return [];
+      const client = clientFor(appointment.client_id);
+      const isToday = appointment.appointment_date === today;
+      return [{
+        type: "appointment",
+        id: appointment.id,
+        clientName: client.name,
+        clientEmail: client.email,
+        appointmentDate: appointment.appointment_date,
+        appointmentTime: appointment.appointment_time,
+        address: appointment.address,
+        notes: appointment.notes,
+        reason: isToday
+          ? "Prévu aujourd’hui · après les relances urgentes."
+          : "Prochain rendez-vous planifié · après les relances urgentes.",
+      }];
+    }),
+  ];
+  const topActions = selectTopDailyActions(actions);
+  const overdueTotal = actions
+    .filter((action) => action.type === "invoice")
+    .reduce((sum, action) => sum + action.amountCents, 0);
+  const quoteTotal = actions
+    .filter((action) => action.type === "quote")
+    .reduce((sum, action) => sum + action.amountCents, 0);
 
   return (
     <div>
       <PageHeader
         eyebrow={formatDate(today)}
-        title="Le flash du jour"
-        description="Les actions qui méritent votre attention maintenant."
+        title="Flash Pilote"
+        description="Vos trois priorités du jour, calculées à partir de vos données."
       />
       <div className="grid gap-3 sm:grid-cols-3">
         <MetricCard
@@ -107,127 +150,41 @@ export default async function TodayPage() {
         <MetricCard
           label="Devis à relancer"
           value={formatMoney(quoteTotal)}
-          tone={quotesToFollowUp.length > 0 ? "orange" : "blue"}
+          tone={quoteTotal > 0 ? "orange" : "blue"}
           href="/devis?statut=relance"
         />
         <MetricCard
-          label="Actions du jour"
-          value={String(alerts.length)}
-          tone={alerts.length > 0 ? "orange" : "green"}
+          label="Actions prioritaires"
+          value={String(topActions.length)}
+          tone={topActions.length > 0 ? "orange" : "green"}
           href="#actions"
         />
       </div>
 
-      <section className="mt-8">
-        <div className="mb-3 flex items-end justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-slate-950">Rendez-vous du jour</h2>
-            <p className="text-sm text-slate-600">Votre agenda, sans quitter le Flash.</p>
-          </div>
-          <Link
-            href="/agenda"
-            className="min-h-10 rounded-xl px-3 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-50"
-          >
-            Voir l’agenda
-          </Link>
-        </div>
-        {appointmentResult.data.length === 0 ? (
-          <EmptyState
-            title="Aucun rendez-vous aujourd’hui"
-            description="Les rendez-vous planifiés pour aujourd’hui apparaîtront ici."
-            action={{ href: `/agenda/nouveau?date=${today}`, label: "Ajouter un rendez-vous" }}
-          />
-        ) : (
-          <div className="space-y-3">
-            {appointmentResult.data.map((appointment) => (
-              <Surface
-                key={appointment.id}
-                className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-blue-800">
-                    {appointment.appointment_time.slice(0, 5)}
-                  </p>
-                  <p className="mt-1 truncate font-semibold text-slate-950">
-                    {clientNames.get(appointment.client_id) ?? "Client"}
-                  </p>
-                  {appointment.address ? (
-                    <p className="mt-1 truncate text-sm text-slate-600">{appointment.address}</p>
-                  ) : null}
-                  {appointment.notes ? (
-                    <p className="mt-1 line-clamp-2 text-sm text-slate-600">{appointment.notes}</p>
-                  ) : null}
-                </div>
-                <Link
-                  href={`/agenda/${appointment.id}/modifier`}
-                  className="flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  Modifier
-                </Link>
-              </Surface>
-            ))}
-          </div>
-        )}
-      </section>
-
       <section id="actions" className="mt-8">
         <div className="mb-3 flex items-end justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-950">À traiter</h2>
+            <h2 className="text-lg font-bold text-slate-950">Les 3 actions prioritaires</h2>
             <p className="text-sm text-slate-600">
-              Factures en retard et devis arrivés à leur date de relance.
+              Factures en retard, devis à relancer, puis rendez-vous à venir.
             </p>
           </div>
           <span className="rounded-full bg-slate-200 px-3 py-1 text-sm font-bold text-slate-700">
-            {alerts.length}
+            {topActions.length}
           </span>
         </div>
-        {alerts.length === 0 ? (
-          <EmptyState
-            title="Rien à traiter aujourd’hui"
-            description="Les alertes apparaîtront ici à partir des factures et devis enregistrés."
-            action={{ href: "/devis/nouveau", label: "Créer un devis" }}
-          />
-        ) : (
-          <div className="space-y-3">
-            {alerts.map((alert) => {
-              const isInvoice = alert.type === "invoice";
-              const href = isInvoice ? `/argent/${alert.id}` : `/devis/${alert.id}`;
-              return (
-                <Surface
-                  key={`${alert.type}-${alert.id}`}
-                  className={`flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between ${
-                    isInvoice ? "border-l-4 border-l-red-500" : "border-l-4 border-l-orange-400"
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
-                      {isInvoice ? "Facture en retard" : "Devis à relancer"} · {alert.reference}
-                    </p>
-                    <p className="mt-1 truncate text-base font-semibold text-slate-950">
-                      {alert.client}
-                    </p>
-                    <p className={`mt-1 text-sm ${isInvoice ? "text-red-700" : "text-orange-800"}`}>
-                      {isInvoice ? "Échéance dépassée" : "Date de relance dépassée"} depuis{" "}
-                      {alert.age} {alert.age === 1 ? "jour" : "jours"} · {formatDate(alert.date)}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between gap-4 sm:justify-end">
-                    <p className="text-xl font-bold tabular-nums text-slate-950">
-                      {formatMoney(alert.amount)}
-                    </p>
-                    <Link
-                      href={href}
-                      className="flex min-h-11 shrink-0 items-center rounded-xl bg-blue-800 px-4 text-sm font-semibold text-white hover:bg-blue-900"
-                    >
-                      {isInvoice ? "Voir facture" : "Voir devis"}
-                    </Link>
-                  </div>
-                </Surface>
-              );
-            })}
-          </div>
-        )}
+        <DailyActions actions={topActions} />
+        <div className="mt-4 flex flex-wrap gap-3 text-sm">
+          <Link href="/agenda" className="font-semibold text-blue-800 hover:underline">
+            Voir l’agenda
+          </Link>
+          <Link href="/devis" className="font-semibold text-blue-800 hover:underline">
+            Voir les devis
+          </Link>
+          <Link href="/argent" className="font-semibold text-blue-800 hover:underline">
+            Voir les factures
+          </Link>
+        </div>
       </section>
     </div>
   );

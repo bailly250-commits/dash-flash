@@ -4,7 +4,7 @@ Dash Flash est un MVP mobile-first pour les TPE et artisans. Il met en avant l�
 
 ## Fonctions du MVP
 
-- **Flash du jour** : montant réel des factures en retard, montant des devis échus à relancer et nombre d’actions distincts.
+- **Flash Pilote** : les trois actions les plus prioritaires, classées selon une règle explicable (factures les plus anciennes en retard, devis à relancer, puis rendez-vous à venir). Les relances sont préparées pour validation par l’utilisateur; aucun message n’est envoyé automatiquement.
 - **Radar Devis** : création, modification, envoi, acceptation, refus et dates de relance.
 - **Radar Argent** : factures, échéances, règlements partiels ou complets et restant dû calculé à partir des paiements.
 - **Agenda Flash** : calendrier mensuel, rendez-vous associés aux clients, modification et annulation; rendez-vous du jour affichés dans Flash.

@@ -31,6 +31,27 @@ export type QuoteRow = {
   notes: string | null;
 };
 
+export type ClientDetails = {
+  id: string;
+  name: string;
+  email: string | null;
+};
+
+export async function getClientDetails(
+  supabase: AppSupabaseClient,
+  clientIds: string[],
+  companyId: string,
+) {
+  if (clientIds.length === 0) return new Map<string, ClientDetails>();
+  const { data, error } = await supabase
+    .from("clients")
+    .select("id, name, email")
+    .eq("company_id", companyId)
+    .in("id", clientIds);
+  if (error) throw new Error("Impossible de charger les clients.");
+  return new Map(data.map((client) => [client.id, client]));
+}
+
 export async function getClientNames(
   supabase: AppSupabaseClient,
   clientIds: string[],
