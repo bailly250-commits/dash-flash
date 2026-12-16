@@ -14,14 +14,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               Ton entreprise. L’essentiel, maintenant.
             </span>
           </Link>
-          <form action={signOutAction}>
+          <div className="flex items-center gap-2"><Link href="/abonnement" className="min-h-10 inline-flex items-center rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Abonnement</Link><form action={signOutAction}>
             <button
               type="submit"
               className="min-h-10 rounded-xl px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-950"
             >
               Déconnexion
             </button>
-          </form>
+          </form></div>
         </div>
       </header>
       <main className="mx-auto min-h-[calc(100vh-5rem)] max-w-6xl px-5 pb-28 pt-7 md:pb-8">

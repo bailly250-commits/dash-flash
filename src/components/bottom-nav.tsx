@@ -9,6 +9,7 @@ const links = [
   { href: "/devis", label: "Devis", mark: "D" },
   { href: "/argent", label: "Argent", mark: "€" },
   { href: "/clients", label: "Clients", mark: "C" },
+  { href: "/chantiers", label: "Chantiers", mark: "Ch" },
   { href: "/entreprise", label: "Mon entreprise", mark: "E" },
 ];
 
@@ -19,7 +20,7 @@ export function BottomNav() {
       aria-label="Navigation principale"
       className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(15,23,42,0.06)] backdrop-blur md:static md:mt-8 md:border-t-0 md:bg-transparent md:p-0 md:shadow-none"
     >
-      <div className="mx-auto grid max-w-6xl grid-cols-6 md:flex md:justify-center md:gap-3">
+      <div className="mx-auto grid max-w-6xl grid-cols-7 md:flex md:justify-center md:gap-3">
         {links.map((link) => {
           const active =
             pathname === link.href ||
