@@ -261,6 +261,24 @@ export type Database = {
           cancel_at_period_end?: boolean; canceled_at?: string | null; updated_at?: string; created_at?: string;
         }
       >;
+      stripe_webhook_events: Table<
+        {
+          id: string;
+          event_type: string;
+          event_created_at: string | null;
+          received_at: string;
+          processed_at: string | null;
+          last_error: string | null;
+        },
+        {
+          id: string;
+          event_type: string;
+          event_created_at?: string | null;
+          received_at?: string;
+          processed_at?: string | null;
+          last_error?: string | null;
+        }
+      >;
       document_lines: Table<
         {
           id: string;

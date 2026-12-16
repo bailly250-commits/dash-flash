@@ -2,15 +2,17 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
+export const runtime = "nodejs";
 
 type StripeObject = {
   id?: string; object?: string; customer?: string | { id?: string } | null;
   subscription?: string | { id?: string } | null; status?: string;
   metadata?: { company_id?: string }; trial_end?: number | null;
   current_period_start?: number | null; current_period_end?: number | null;
-  cancel_at_period_end?: boolean; canceled_at?: number | null; items?: { data?: Array<{ price?: { id?: string } }> };
+  cancel_at_period_end?: boolean; canceled_at?: number | null;
+  items?: { data?: Array<{ price?: { id?: string } }> };
 };
-type StripeEvent = { id: string; type: string; data: { object: StripeObject } };
+type StripeEvent = { id: string; type: string; created: number; data: { object: StripeObject } };
 
 function verifyStripeSignature(payload: string, header: string, secret: string) {
   const parts = header.split(",").map((part) => part.split("="));
@@ -24,69 +26,94 @@ function verifyStripeSignature(payload: string, header: string, secret: string) 
     catch { return false; }
   });
 }
-
 function iso(seconds?: number | null) { return seconds ? new Date(seconds * 1000).toISOString() : null; }
 function idOf(value: string | { id?: string } | null | undefined) { return typeof value === "string" ? value : value?.id ?? null; }
 
 export async function POST(request: Request) {
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
   const stripeSecret = process.env.STRIPE_SECRET_KEY;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!secret || !stripeSecret || !supabaseUrl || !serviceKey) return NextResponse.json({ error: "Webhook non configuré" }, { status: 503 });
+  if (!webhookSecret || !stripeSecret || !supabaseUrl || !serviceKey) return NextResponse.json({ error: "Webhook non configuré" }, { status: 503 });
+
   const payload = await request.text();
-  const signature = request.headers.get("stripe-signature") || "";
-  if (!verifyStripeSignature(payload, signature, secret)) return NextResponse.json({ error: "Signature invalide" }, { status: 400 });
+  if (!verifyStripeSignature(payload, request.headers.get("stripe-signature") || "", webhookSecret)) {
+    return NextResponse.json({ error: "Signature invalide" }, { status: 400 });
+  }
   let event: StripeEvent;
-  try { event = JSON.parse(payload) as StripeEvent; } catch { return NextResponse.json({ error: "Payload invalide" }, { status: 400 }); }
+  try { event = JSON.parse(payload) as StripeEvent; }
+  catch { return NextResponse.json({ error: "Payload invalide" }, { status: 400 }); }
+  if (!event.id || !event.type || !event.data?.object) return NextResponse.json({ error: "Événement incomplet" }, { status: 400 });
+
   const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-  const object = event.data.object;
-  let companyId = object.metadata?.company_id;
-  let subscriptionId = object.object === "subscription" ? object.id : idOf(object.subscription);
-  let subscriptionObject = object.object === "subscription" ? object : null;
-  if (event.type === "checkout.session.completed" && subscriptionId) {
-    const response = await fetch(`https://api.stripe.com/v1/subscriptions/${subscriptionId}`, { headers: { Authorization: `Bearer ${stripeSecret}` }, cache: "no-store" });
-    if (!response.ok) return NextResponse.json({ error: "Impossible de récupérer l'abonnement Stripe" }, { status: 502 });
-    subscriptionObject = await response.json() as StripeObject;
-    companyId = companyId || subscriptionObject.metadata?.company_id;
+  const { data: prior } = await admin.from("stripe_webhook_events").select("processed_at").eq("id", event.id).maybeSingle();
+  if (prior?.processed_at) return NextResponse.json({ received: true, duplicate: true });
+  if (!prior) {
+    const { error: logError } = await admin.from("stripe_webhook_events").insert({ id: event.id, event_type: event.type, event_created_at: iso(event.created) });
+    if (logError && logError.code !== "23505") return NextResponse.json({ error: "Journal webhook indisponible" }, { status: 500 });
   }
-  if (!companyId && subscriptionId) {
-    const { data } = await admin.from("billing_subscriptions").select("company_id").eq("stripe_subscription_id", subscriptionId).maybeSingle();
-    companyId = data?.company_id;
-  }
-  if (!companyId) {
-    const customerId = idOf(object.customer);
-    if (customerId) {
-      const { data } = await admin.from("billing_subscriptions").select("company_id").eq("stripe_customer_id", customerId).maybeSingle();
+
+  try {
+    const object = event.data.object;
+    let companyId = object.metadata?.company_id;
+    const subscriptionId = object.object === "subscription" ? object.id : idOf(object.subscription);
+    let subscriptionObject = object.object === "subscription" ? object : null;
+
+    if (event.type === "checkout.session.completed" && subscriptionId) {
+      const response = await fetch(`https://api.stripe.com/v1/subscriptions/${encodeURIComponent(subscriptionId)}`, {
+        headers: { Authorization: `Bearer ${stripeSecret}` }, cache: "no-store",
+      });
+      if (!response.ok) throw new Error("Impossible de récupérer l'abonnement Stripe");
+      subscriptionObject = await response.json() as StripeObject;
+      companyId = companyId || subscriptionObject.metadata?.company_id;
+    }
+
+    if (!companyId && subscriptionId) {
+      const { data } = await admin.from("billing_subscriptions").select("company_id").eq("stripe_subscription_id", subscriptionId).maybeSingle();
       companyId = data?.company_id;
     }
-  }
-  if (!companyId) return NextResponse.json({ received: true, ignored: true });
+    if (!companyId) {
+      const customerId = idOf(object.customer);
+      if (customerId) {
+        const { data } = await admin.from("billing_subscriptions").select("company_id").eq("stripe_customer_id", customerId).maybeSingle();
+        companyId = data?.company_id;
+      }
+    }
 
-  if (event.type.startsWith("customer.subscription.") || event.type === "checkout.session.completed") {
-    const sub = subscriptionObject || object;
-    const statusMap: Record<string, string> = { trialing: "trialing", active: "active", past_due: "past_due", canceled: "canceled", incomplete: "incomplete", unpaid: "unpaid", paused: "paused" };
-    const stripeStatus = statusMap[sub.status || ""] || "incomplete";
-    const customerId = idOf(sub.customer) || idOf(object.customer);
-    const priceId = sub.items?.data?.[0]?.price?.id || null;
-    const { error } = await admin.from("billing_subscriptions").upsert({
-      company_id: companyId,
-      status: stripeStatus,
-      stripe_customer_id: customerId,
-      stripe_subscription_id: subscriptionId || sub.id || null,
-      stripe_price_id: priceId,
-      trial_ends_at: iso(sub.trial_end),
-      current_period_start: iso(sub.current_period_start),
-      current_period_end: iso(sub.current_period_end),
-      cancel_at_period_end: Boolean(sub.cancel_at_period_end),
-      canceled_at: iso(sub.canceled_at),
-      updated_at: new Date().toISOString(),
-    }, { onConflict: "company_id" });
-    if (error) return NextResponse.json({ error: "Échec de synchronisation de l'abonnement" }, { status: 500 });
-  } else if (event.type === "invoice.payment_failed") {
-    await admin.from("billing_subscriptions").update({ status: "past_due", updated_at: new Date().toISOString() }).eq("company_id", companyId);
-  } else if (event.type === "invoice.payment_succeeded") {
-    await admin.from("billing_subscriptions").update({ status: "active", updated_at: new Date().toISOString() }).eq("company_id", companyId);
+    if (companyId) {
+      if (event.type.startsWith("customer.subscription.") || event.type === "checkout.session.completed") {
+        const sub = subscriptionObject || object;
+        const allowed = new Set(["trialing", "active", "past_due", "canceled", "incomplete", "unpaid", "paused"]);
+        const status = allowed.has(sub.status || "") ? sub.status : "incomplete";
+        const { error } = await admin.from("billing_subscriptions").upsert({
+          company_id: companyId,
+          status,
+          stripe_customer_id: idOf(sub.customer) || idOf(object.customer),
+          stripe_subscription_id: subscriptionId || sub.id || null,
+          stripe_price_id: sub.items?.data?.[0]?.price?.id || null,
+          trial_ends_at: iso(sub.trial_end),
+          current_period_start: iso(sub.current_period_start),
+          current_period_end: iso(sub.current_period_end),
+          cancel_at_period_end: Boolean(sub.cancel_at_period_end),
+          canceled_at: iso(sub.canceled_at),
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "company_id" });
+        if (error) throw new Error("Échec de synchronisation de l'abonnement");
+      } else if (event.type === "invoice.payment_failed") {
+        const { error } = await admin.from("billing_subscriptions").update({ status: "past_due", updated_at: new Date().toISOString() }).eq("company_id", companyId);
+        if (error) throw new Error("Échec de mise à jour du paiement impayé");
+      } else if (event.type === "invoice.payment_succeeded") {
+        const { error } = await admin.from("billing_subscriptions").update({ status: "active", updated_at: new Date().toISOString() }).eq("company_id", companyId);
+        if (error) throw new Error("Échec de mise à jour du paiement confirmé");
+      }
+    }
+
+    const { error: doneError } = await admin.from("stripe_webhook_events").update({ processed_at: new Date().toISOString(), last_error: null }).eq("id", event.id);
+    if (doneError) throw new Error("Impossible de marquer l'événement comme traité");
+    return NextResponse.json({ received: true, ignored: !companyId });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Erreur webhook";
+    await admin.from("stripe_webhook_events").update({ last_error: message }).eq("id", event.id);
+    return NextResponse.json({ error: "Traitement webhook à réessayer" }, { status: 500 });
   }
-  return NextResponse.json({ received: true });
 }

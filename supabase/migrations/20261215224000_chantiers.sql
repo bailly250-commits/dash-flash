@@ -3,7 +3,7 @@
 -- Création des chantiers et des tâches
 -- Conservation des données existantes
 
-create table public.chantiers (
+create table if not exists public.chantiers (
   id uuid primary key default gen_random_uuid(),
 
   company_id uuid not null
@@ -58,16 +58,16 @@ create table public.chantiers (
   )
 );
 
-create index chantiers_company_status_idx
+create index if not exists chantiers_company_status_idx
   on public.chantiers(company_id, status);
 
-create index chantiers_company_dates_idx
+create index if not exists chantiers_company_dates_idx
   on public.chantiers(company_id, start_date);
 
 
 -- Tâches et planification des chantiers
 
-create table public.chantier_tasks (
+create table if not exists public.chantier_tasks (
   id uuid primary key default gen_random_uuid(),
 
   company_id uuid not null
@@ -100,7 +100,7 @@ create table public.chantier_tasks (
     on delete cascade
 );
 
-create index chantier_tasks_planning_idx
+create index if not exists chantier_tasks_planning_idx
   on public.chantier_tasks(company_id, planned_date);
 
 
@@ -112,6 +112,7 @@ alter table public.chantiers
 alter table public.chantier_tasks
   enable row level security;
 
+drop policy if exists chantiers_company_isolation on public.chantiers;
 create policy chantiers_company_isolation
   on public.chantiers
   for all
@@ -123,6 +124,7 @@ create policy chantiers_company_isolation
     company_id = (select public.current_company_id())
   );
 
+drop policy if exists chantier_tasks_company_isolation on public.chantier_tasks;
 create policy chantier_tasks_company_isolation
   on public.chantier_tasks
   for all
@@ -150,3 +152,6 @@ grant select, insert, update, delete
 grant select, insert, update, delete
   on public.chantier_tasks
   to authenticated;
+
+
+grant all on public.chantiers, public.chantier_tasks to service_role;
