@@ -2,7 +2,6 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
-export const runtime = "nodejs";
 
 type StripeObject = {
   id?: string; object?: string; customer?: string | { id?: string } | null;
