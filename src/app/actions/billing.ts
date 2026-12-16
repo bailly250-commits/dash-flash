@@ -39,9 +39,23 @@ export async function startCheckoutAction() {
     const email = auth.user?.email || company.email;
     if (email) body.set("customer_email", email);
   }
-  if (subscription.trial_ends_at && new Date(subscription.trial_ends_at).getTime() > Date.now()) {
-    body.set("subscription_data[trial_end]", String(Math.floor(new Date(subscription.trial_ends_at).getTime() / 1000)));
-  }
+  const trialEnd = subscription.trial_ends_at
+  ? new Date(subscription.trial_ends_at).getTime()
+  : null;
+
+if (trialEnd && trialEnd > Date.now()) {
+  body.set(
+    "subscription_data[trial_end]",
+    String(Math.floor(trialEnd / 1000))
+  );
+} else if (
+  !subscription.stripe_customer_id &&
+  !subscription.trial_ends_at &&
+  subscription.status !== "active"
+) {
+  body.set("subscription_data[trial_period_days]", "14");
+    }
+  
   const response = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
     headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/x-www-form-urlencoded" },
