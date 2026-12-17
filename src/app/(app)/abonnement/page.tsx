@@ -1,0 +1,187 @@
+import { startCheckoutAction, openBillingPortalAction } from "@/app/actions/billing";
+import { PageHeader, StatusBadge, Surface } from "@/components/ui";
+import { formatDate } from "@/lib/format";
+import { getWorkspace } from "@/lib/supabase/workspace";
+
+const labels: Record<string, string> = {
+  trialing: "Essai gratuit",
+  active: "Abonnement actif",
+  past_due: "Paiement à régulariser",
+  canceled: "Résilié",
+  incomplete: "À configurer",
+  unpaid: "Paiement impayé",
+  paused: "En pause",
+};
+
+const tones: Record<string, "neutral" | "blue" | "orange" | "red" | "green"> = {
+  trialing: "blue",
+  active: "green",
+  past_due: "orange",
+  canceled: "red",
+  incomplete: "neutral",
+  unpaid: "red",
+  paused: "neutral",
+};
+
+export default async function AbonnementPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ erreur?: string; paiement?: string }>;
+}) {
+  const params = await searchParams;
+  const workspace = await getWorkspace();
+
+  if (workspace.status !== "ready") return null;
+
+  const [{ data: subscription }, { data: settings }] = await Promise.all([
+    workspace.supabase
+      .from("billing_subscriptions")
+      .select("status,trial_started_at,trial_ends_at,current_period_end,cancel_at_period_end,stripe_customer_id,stripe_subscription_id")
+      .eq("company_id", workspace.companyId)
+      .maybeSingle(),
+
+    workspace.supabase
+      .from("billing_settings")
+      .select("trial_days")
+      .eq("singleton", true)
+      .maybeSingle(),
+  ]);
+
+  const errors: Record<string, string> = {
+    configuration: "Le paiement n’est pas encore configuré. Les variables Stripe et l’URL publique doivent être ajoutées à Vercel.",
+    profil: "Les informations d’abonnement ne sont pas encore disponibles. Appliquez la migration SQL de facturation.",
+    stripe: "Stripe n’a pas pu créer la session de paiement. Vérifiez la clé secrète et l’identifiant du tarif.",
+    portail: "Le portail client Stripe n’est pas disponible pour cet espace.",
+  };
+
+  const status = subscription?.status || "incomplete";
+
+  // Calcul effectué à partir de la date de référence côté serveur.
+  const currentTime = new Date().getTime();
+
+  const trialExpired =
+    status === "trialing" &&
+    Boolean(
+      subscription?.trial_ends_at &&
+      new Date(subscription.trial_ends_at).getTime() < currentTime
+    );
+
+  const canManageExisting = Boolean(
+    subscription?.stripe_subscription_id &&
+    ["trialing", "active", "past_due"].includes(status)
+  );
+
+  const displayedStatus = trialExpired
+    ? "Essai terminé"
+    : (labels[status] ?? status);
+
+  return (
+    <div>
+      <PageHeader
+        title="Mon abonnement"
+        description="Suivez votre période d’essai et gérez votre formule Dash Flash."
+      />
+
+      {params.erreur && errors[params.erreur] ? (
+        <p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          {errors[params.erreur]}
+        </p>
+      ) : null}
+
+      {params.paiement === "retour" ? (
+        <p role="status" className="mb-4 rounded-xl bg-blue-50 p-4 text-sm text-blue-900">
+          Retour de Stripe reçu. La confirmation définitive dépend de la notification sécurisée Stripe (webhook).
+        </p>
+      ) : null}
+
+      {params.paiement === "annule" ? (
+        <p className="mb-4 rounded-xl bg-slate-100 p-4 text-sm text-slate-700">
+          Le paiement a été annulé. Votre espace n’a pas été modifié.
+        </p>
+      ) : null}
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_0.8fr]">
+        <Surface>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-bold">État de votre compte</h2>
+
+            <StatusBadge tone={trialExpired ? "orange" : (tones[status] ?? "neutral")}>
+              {displayedStatus}
+            </StatusBadge>
+          </div>
+
+          {subscription?.trial_ends_at ? (
+            <p className="mt-4 text-sm text-slate-600">
+              Fin de l’essai :{" "}
+              <strong className="text-slate-900">
+                {formatDate(subscription.trial_ends_at.slice(0, 10))}
+              </strong>
+            </p>
+          ) : null}
+
+          {subscription?.current_period_end ? (
+            <p className="mt-2 text-sm text-slate-600">
+              Prochaine échéance / fin de période :{" "}
+              <strong className="text-slate-900">
+                {formatDate(subscription.current_period_end.slice(0, 10))}
+              </strong>
+            </p>
+          ) : null}
+
+          {subscription?.cancel_at_period_end ? (
+            <p className="mt-3 text-sm text-amber-800">
+              La résiliation est programmée à la fin de la période en cours.
+            </p>
+          ) : null}
+
+          {trialExpired ? (
+            <p className="mt-3 text-sm font-semibold text-amber-800">
+              Votre essai est arrivé à échéance. Activez votre abonnement pour continuer à utiliser les fonctions payantes lorsque le contrôle d’accès sera activé.
+            </p>
+          ) : null}
+
+          {!subscription ? (
+            <p className="mt-3 text-sm text-amber-800">
+              Aucun enregistrement d’abonnement trouvé. Vérifiez que la migration de facturation a été appliquée.
+            </p>
+          ) : null}
+        </Surface>
+
+        <Surface>
+          <h2 className="text-lg font-bold">Formule Dash Flash</h2>
+
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            La formule et le tarif sont configurés dans Stripe. Le montant exact sera affiché et confirmé sur la page de paiement sécurisée Stripe avant toute souscription.
+          </p>
+
+          {canManageExisting ? (
+            <form action={openBillingPortalAction} className="mt-5">
+              <button className="min-h-12 w-full rounded-xl bg-blue-800 px-4 font-semibold text-white">
+                Gérer mon abonnement
+              </button>
+            </form>
+          ) : (
+            <form action={startCheckoutAction} className="mt-5">
+              <button className="min-h-12 w-full rounded-xl bg-blue-800 px-4 font-semibold text-white">
+                {subscription?.stripe_customer_id
+                  ? "Activer / renouveler mon abonnement"
+                  : "Choisir mon abonnement"}
+              </button>
+            </form>
+          )}
+
+          <p className="mt-4 text-xs leading-5 text-slate-500">
+            Essai configuré actuellement : {settings?.trial_days ?? 14} jour(s).
+            Le renouvellement et la résiliation sont gérés dans le portail Stripe après configuration du compte.
+          </p>
+        </Surface>
+      </div>
+
+      <p className="mt-5 text-xs leading-5 text-slate-500">
+        Important : cette interface ne confirme aucun paiement par elle-même.
+        L’état est mis à jour uniquement après réception et validation de l’événement Stripe signé.
+        Effectuez les tests en mode test avant toute activation commerciale.
+      </p>
+    </div>
+  );
+}

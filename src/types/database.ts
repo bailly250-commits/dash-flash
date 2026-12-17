@@ -213,6 +213,72 @@ export type Database = {
           updated_at?: string;
         }
       >;
+      chantiers: Table<
+        {
+          id: string; company_id: string; client_id: string; name: string;
+          description: string | null; address: string | null; start_date: string | null;
+          end_date: string | null; status: "planned" | "in_progress" | "paused" | "completed" | "cancelled";
+          progress: number; estimated_budget_cents: number | null; notes: string | null;
+          created_at: string; updated_at: string;
+        },
+        {
+          id?: string; company_id: string; client_id: string; name: string;
+          description?: string | null; address?: string | null; start_date?: string | null;
+          end_date?: string | null; status?: "planned" | "in_progress" | "paused" | "completed" | "cancelled";
+          progress?: number; estimated_budget_cents?: number | null; notes?: string | null;
+          created_at?: string; updated_at?: string;
+        }
+      >;
+      chantier_tasks: Table<
+        {
+          id: string; company_id: string; chantier_id: string; title: string;
+          description: string | null; planned_date: string | null;
+          status: "todo" | "in_progress" | "completed" | "cancelled"; created_at: string;
+        },
+        {
+          id?: string; company_id: string; chantier_id: string; title: string;
+          description?: string | null; planned_date?: string | null;
+          status?: "todo" | "in_progress" | "completed" | "cancelled"; created_at?: string;
+        }
+      >;
+      billing_settings: Table<
+        { singleton: boolean; trial_days: number; updated_at: string },
+        { singleton?: boolean; trial_days?: number; updated_at?: string }
+      >;
+      billing_subscriptions: Table<
+        {
+          id: string; company_id: string; status: "trialing" | "active" | "past_due" | "canceled" | "incomplete" | "unpaid" | "paused";
+          trial_started_at: string; trial_ends_at: string | null; stripe_customer_id: string | null;
+          stripe_subscription_id: string | null; stripe_price_id: string | null;
+          current_period_start: string | null; current_period_end: string | null;
+          cancel_at_period_end: boolean; canceled_at: string | null; updated_at: string; created_at: string;
+        },
+        {
+          id?: string; company_id: string; status?: "trialing" | "active" | "past_due" | "canceled" | "incomplete" | "unpaid" | "paused";
+          trial_started_at?: string; trial_ends_at?: string | null; stripe_customer_id?: string | null;
+          stripe_subscription_id?: string | null; stripe_price_id?: string | null;
+          current_period_start?: string | null; current_period_end?: string | null;
+          cancel_at_period_end?: boolean; canceled_at?: string | null; updated_at?: string; created_at?: string;
+        }
+      >;
+      stripe_webhook_events: Table<
+        {
+          id: string;
+          event_type: string;
+          event_created_at: string | null;
+          received_at: string;
+          processed_at: string | null;
+          last_error: string | null;
+        },
+        {
+          id: string;
+          event_type: string;
+          event_created_at?: string | null;
+          received_at?: string;
+          processed_at?: string | null;
+          last_error?: string | null;
+        }
+      >;
       document_lines: Table<
         {
           id: string;

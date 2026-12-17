@@ -8,7 +8,10 @@ const protectedPaths = [
   "/devis",
   "/argent",
   "/clients",
+  "/entreprise",
   "/agenda",
+  "/chantiers",
+  "/abonnement",
   "/pdf/devis",
   "/pdf/factures",
 ];
