@@ -1,0 +1,36 @@
+name: DASH FLASH - Verification finale
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dash-flash-final
+
+jobs:
+  verification:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Recuperer le projet
+        uses: actions/checkout@v4
+        with:
+          ref: dash-flash-final
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Installer les dependances
+        run: npm ci
+
+      - name: Verifier TypeScript
+        run: npm run typecheck --if-present
+
+      - name: Verifier ESLint
+        run: npm run lint --if-present
+
+      - name: Compiler DASH FLASH
+        run: npm run build
+        
