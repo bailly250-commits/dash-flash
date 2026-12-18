@@ -1,3 +1,4 @@
+
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
@@ -14,7 +15,13 @@ type StripeObject = {
   current_period_end?: number | null;
   cancel_at_period_end?: boolean;
   canceled_at?: number | null;
-  items?: { data?: Array<{ price?: { id?: string } }> };
+  items?: {
+    data?: Array<{
+      price?: { id?: string };
+      current_period_start?: number | null;
+      current_period_end?: number | null;
+    }>;
+  };
 };
 
 type StripeEvent = {
@@ -249,6 +256,16 @@ export async function POST(request: Request) {
           ? sub.status
           : "incomplete";
 
+        const item = sub.items?.data?.[0];
+
+        const periodStart =
+          item?.current_period_start ??
+          sub.current_period_start;
+
+        const periodEnd =
+          item?.current_period_end ??
+          sub.current_period_end;
+
         const { error } = await admin
           .from("billing_subscriptions")
           .upsert(
@@ -260,10 +277,10 @@ export async function POST(request: Request) {
               stripe_subscription_id:
                 subscriptionId || sub.id || null,
               stripe_price_id:
-                sub.items?.data?.[0]?.price?.id || null,
+                item?.price?.id || null,
               trial_ends_at: iso(sub.trial_end),
-              current_period_start: iso(sub.current_period_start),
-              current_period_end: iso(sub.current_period_end),
+              current_period_start: iso(periodStart),
+              current_period_end: iso(periodEnd),
               cancel_at_period_end: Boolean(sub.cancel_at_period_end),
               canceled_at: iso(sub.canceled_at),
               updated_at: new Date().toISOString(),
