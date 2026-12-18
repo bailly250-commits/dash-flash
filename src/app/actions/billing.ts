@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getWorkspaceForAction } from "@/lib/supabase/workspace";
+import { getBillingWorkspaceForAction } from "@/lib/supabase/workspace";
 
 type StripeResult = {
   url?: string;
@@ -95,7 +95,7 @@ async function createStripeSession(
 }
 
 export async function startCheckoutAction() {
-  const workspace = await getWorkspaceForAction();
+  const workspace = await getBillingWorkspaceForAction();
 
   if ("error" in workspace) {
     redirect("/connexion?erreur=auth");
@@ -134,7 +134,7 @@ export async function startCheckoutAction() {
   ] = await Promise.all([
     workspace.supabase
       .from("billing_subscriptions")
-      .select("stripe_customer_id,trial_ends_at,status")
+      .select("stripe_customer_id,stripe_subscription_id,trial_ends_at,status")
       .eq("company_id", workspace.companyId)
       .maybeSingle(),
 
@@ -159,6 +159,10 @@ export async function startCheckoutAction() {
     });
 
     redirect("/abonnement?erreur=profil");
+  }
+
+  if (subscription.stripe_subscription_id && ["trialing", "active", "past_due", "unpaid", "paused", "incomplete"].includes(subscription.status)) {
+    redirect("/abonnement?erreur=existant");
   }
 
   const baseUrl = await getBillingBaseUrl();
@@ -191,7 +195,7 @@ export async function startCheckoutAction() {
     }
   }
 
-  if (subscription.trial_ends_at) {
+  if (subscription.status === "trialing" && !subscription.stripe_subscription_id && subscription.trial_ends_at) {
     const trialEnd = new Date(
       subscription.trial_ends_at
     ).getTime();
@@ -218,7 +222,7 @@ export async function startCheckoutAction() {
 }
 
 export async function openBillingPortalAction() {
-  const workspace = await getWorkspaceForAction();
+  const workspace = await getBillingWorkspaceForAction();
 
   if ("error" in workspace) {
     redirect("/connexion?erreur=auth");

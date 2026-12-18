@@ -1,7 +1,8 @@
 import { startCheckoutAction, openBillingPortalAction } from "@/app/actions/billing";
 import { PageHeader, StatusBadge, Surface } from "@/components/ui";
+import { hasCurrentSubscriptionAccess } from "@/lib/subscription-access";
 import { formatDate } from "@/lib/format";
-import { getWorkspace } from "@/lib/supabase/workspace";
+import { getBillingWorkspace } from "@/lib/supabase/workspace";
 
 const labels: Record<string, string> = {
   trialing: "Essai gratuit",
@@ -29,14 +30,14 @@ export default async function AbonnementPage({
   searchParams: Promise<{ erreur?: string; paiement?: string }>;
 }) {
   const params = await searchParams;
-  const workspace = await getWorkspace();
+  const workspace = await getBillingWorkspace();
 
   if (workspace.status !== "ready") return null;
 
   const [{ data: subscription }, { data: settings }] = await Promise.all([
     workspace.supabase
       .from("billing_subscriptions")
-      .select("status,trial_started_at,trial_ends_at,current_period_end,cancel_at_period_end,stripe_customer_id,stripe_subscription_id")
+      .select("status,trial_started_at,trial_ends_at,current_period_end,cancel_at_period_end,canceled_at,stripe_customer_id,stripe_subscription_id")
       .eq("company_id", workspace.companyId)
       .maybeSingle(),
 
@@ -48,6 +49,8 @@ export default async function AbonnementPage({
   ]);
 
   const errors: Record<string, string> = {
+    acces: "Votre accès aux outils est suspendu. Activez ou régularisez votre abonnement pour continuer.",
+    existant: "Un abonnement Stripe existe déjà. Gérez-le dans le portail client pour éviter une double souscription.",
     configuration: "Le paiement n’est pas encore configuré. Les variables Stripe et l’URL publique doivent être ajoutées à Vercel.",
     profil: "Les informations d’abonnement ne sont pas encore disponibles. Appliquez la migration SQL de facturation.",
     stripe: "Stripe n’a pas pu créer la session de paiement. Vérifiez la clé secrète et l’identifiant du tarif.",
@@ -56,23 +59,16 @@ export default async function AbonnementPage({
 
   const status = subscription?.status || "incomplete";
 
-  // Calcul effectué à partir de la date de référence côté serveur.
-  const currentTime = new Date().getTime();
-
-  const trialExpired =
-    status === "trialing" &&
-    Boolean(
-      subscription?.trial_ends_at &&
-      new Date(subscription.trial_ends_at).getTime() < currentTime
-    );
-
+  const canAccess = hasCurrentSubscriptionAccess(subscription);
+  const trialExpired = status === "trialing" && !canAccess;
+  const activeExpired = status === "active" && !canAccess;
   const canManageExisting = Boolean(
+    subscription?.stripe_customer_id &&
     subscription?.stripe_subscription_id &&
-    ["trialing", "active", "past_due"].includes(status)
+    ["trialing", "active", "past_due", "unpaid", "paused", "incomplete"].includes(status)
   );
-
-  const displayedStatus = trialExpired
-    ? "Essai terminé"
+  const displayedStatus = trialExpired ? "Essai terminé"
+    : activeExpired ? "Échéance à vérifier"
     : (labels[status] ?? status);
 
   return (
@@ -105,7 +101,7 @@ export default async function AbonnementPage({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-bold">État de votre compte</h2>
 
-            <StatusBadge tone={trialExpired ? "orange" : (tones[status] ?? "neutral")}>
+            <StatusBadge tone={trialExpired || activeExpired ? "orange" : (tones[status] ?? "neutral")}>
               {displayedStatus}
             </StatusBadge>
           </div>
@@ -119,7 +115,11 @@ export default async function AbonnementPage({
             </p>
           ) : null}
 
-          {subscription?.current_period_end ? (
+          {status === "canceled" ? (
+            <p className="mt-2 text-sm text-slate-600">
+              Abonnement résilié{subscription?.canceled_at ? ` le ${formatDate(subscription.canceled_at.slice(0, 10))}` : ""}. Aucun prochain renouvellement.
+            </p>
+          ) : subscription?.current_period_end ? (
             <p className="mt-2 text-sm text-slate-600">
               Prochaine échéance / fin de période :{" "}
               <strong className="text-slate-900">
@@ -128,7 +128,7 @@ export default async function AbonnementPage({
             </p>
           ) : null}
 
-          {subscription?.cancel_at_period_end ? (
+          {status !== "canceled" && subscription?.cancel_at_period_end ? (
             <p className="mt-3 text-sm text-amber-800">
               La résiliation est programmée à la fin de la période en cours.
             </p>
@@ -136,7 +136,13 @@ export default async function AbonnementPage({
 
           {trialExpired ? (
             <p className="mt-3 text-sm font-semibold text-amber-800">
-              Votre essai est arrivé à échéance. Activez votre abonnement pour continuer à utiliser les fonctions payantes lorsque le contrôle d’accès sera activé.
+              Votre essai est arrivé à échéance. Activez votre abonnement pour retrouver vos outils.
+            </p>
+          ) : null}
+
+          {!canAccess && !trialExpired ? (
+            <p className="mt-3 text-sm font-semibold text-amber-800">
+              Vos outils sont suspendus. Vos données sont conservées. Gérez ou renouvelez votre abonnement pour reprendre votre activité.
             </p>
           ) : null}
 

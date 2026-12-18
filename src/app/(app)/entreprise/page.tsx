@@ -17,16 +17,7 @@ export default async function CompanyPage() {
   if (error) throw new Error("Impossible de charger les informations de l’entreprise.");
   if (!company) throw new Error("Votre entreprise est introuvable.");
 
-  const formCompany =
-    company.name === "Alarme & Réseau"
-      ? {
-          ...company,
-          address: company.address ?? "43B rue Saint-Laurent",
-          city: company.city ?? "Lagny-sur-Marne",
-          phone: company.phone ?? "+33 7 52 97 23 46",
-        }
-      : company;
-  const missingDetails = getMissingCompanyDetails(formCompany);
+  const missingDetails = getMissingCompanyDetails(company);
 
   return (
     <div>
@@ -52,14 +43,7 @@ export default async function CompanyPage() {
         )}
       </Surface>
       <Surface>
-        {company.name === "Alarme & Réseau" ? (
-          <p className="mb-5 text-sm text-slate-600">
-            Les coordonnées connues d’Alarme &amp; Réseau sont proposées sans
-            modifier les données enregistrées. Enregistrez le formulaire pour
-            les réutiliser dans les PDF.
-          </p>
-        ) : null}
-        <CompanyForm company={formCompany} />
+        <CompanyForm company={company} />
       </Surface>
     </div>
   );

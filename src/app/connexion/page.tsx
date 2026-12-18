@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getSupabaseConfigurationIssue } from "@/lib/supabase/env";
 import { BrandLogo } from "@/components/brand-logo";
+import { WhatsAppSupport } from "@/components/whatsapp-support";
 import { SignInForm, SignUpForm } from "@/components/auth-forms";
 
 export const instant = false;
@@ -72,6 +73,10 @@ export default async function ConnectionPage({
             </section>
           </div>
         ) : null}
+        <div className="mt-7 border-t border-slate-200 pt-5">
+          <Link href="/aide" className="mb-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 px-4 text-sm font-semibold text-blue-800">Découvrir Dash Flash · Mode d’emploi</Link>
+          <WhatsAppSupport className="w-full" />
+        </div>
       </section>
     </main>
   );

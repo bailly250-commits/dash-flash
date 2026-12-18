@@ -1,3 +1,38 @@
+// Fixed isolated project verified empty and initialized for the release preview.
+// Never fall back to the existing shared Supabase credentials in Preview.
+const isolatedPreviewUrl = "https://jtxjrsxtwkwfsigcdhft.supabase.co";
+
+function selectedEnvironment() {
+  const deployment = process.env.VERCEL_ENV;
+  const hasTestKey = Boolean(
+    process.env.DASH_FLASH_TEST_PUBLISHABLE_KEY ||
+    process.env.DASH_FLASH_TEST_SERVICE_ROLE_KEY
+  );
+
+  if (deployment !== "production" && (deployment === "preview" || hasTestKey)) {
+    return {
+      url: isolatedPreviewUrl,
+      publishableKey: process.env.DASH_FLASH_TEST_PUBLISHABLE_KEY?.trim(),
+      serviceKey: process.env.DASH_FLASH_TEST_SERVICE_ROLE_KEY?.trim(),
+    };
+  }
+
+  if (process.env.VERCEL && !deployment) {
+    return {};
+  }
+
+  return {
+    url: process.env.NEXT_PUBLIC_SUPABASE_URL?.trim(),
+    publishableKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim(),
+    serviceKey: process.env.SUPABASE_SERVICE_ROLE_KEY?.trim(),
+  };
+}
+
+export function getSupabaseServiceEnvironment() {
+  const { url, serviceKey } = selectedEnvironment();
+  return url && serviceKey ? { url, serviceKey } : null;
+}
+
 export type SupabaseConfigurationIssue = "missing" | "invalid";
 
 function isValidPublishableKey(key: string) {
@@ -24,8 +59,7 @@ function isValidPublishableKey(key: string) {
 }
 
 export function getSupabaseConfigurationIssue(): SupabaseConfigurationIssue | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+  const { url, publishableKey } = selectedEnvironment();
 
   if (!url || !publishableKey) return "missing";
 
@@ -59,9 +93,7 @@ export function getSupabaseConfigurationIssue(): SupabaseConfigurationIssue | nu
 }
 
 export function getSupabaseEnvironment() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const publishableKey =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+  const { url, publishableKey } = selectedEnvironment();
   if (!url || !publishableKey || getSupabaseConfigurationIssue()) return null;
 
   return { url, publishableKey };

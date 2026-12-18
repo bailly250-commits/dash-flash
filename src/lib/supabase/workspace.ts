@@ -1,8 +1,12 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { hasSubscriptionAccess } from "../subscription-access";
 import { createSupabaseServerClient } from "./server";
 
-export async function getWorkspace() {
+// Authentication only: reserved for shell and subscription management.
+export async function getBillingWorkspace() {
+  await connection();
   const supabase = await createSupabaseServerClient();
   if (!supabase) return { status: "unconfigured" as const };
 
@@ -35,7 +39,8 @@ export async function getWorkspace() {
   };
 }
 
-export async function getWorkspaceForAction() {
+// Billing and authentication must remain available after expiration.
+export async function getBillingWorkspaceForAction() {
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return { error: "Configuration Supabase absente ou invalide." } as const;
@@ -64,4 +69,35 @@ export async function getWorkspaceForAction() {
   }
 
   return { supabase, companyId: profile.company_id } as const;
+}
+
+// Shared server-side guard. A failed or missing billing lookup denies access.
+export async function workspaceHasAccess(
+  workspace: { supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>; companyId: string },
+) {
+  const { data, error } = await workspace.supabase
+    .from("billing_subscriptions")
+    .select("status,trial_ends_at,current_period_end")
+    .eq("company_id", workspace.companyId)
+    .maybeSingle();
+  return !error && hasSubscriptionAccess(data, Date.now());
+}
+
+// Every business page (including PDFs) already calls this function.
+export async function getWorkspace() {
+  const workspace = await getBillingWorkspace();
+  if (workspace.status === "ready" && !(await workspaceHasAccess(workspace))) {
+    redirect("/abonnement?erreur=acces");
+  }
+  return workspace;
+}
+
+// Every business mutation already calls this function, including stale forms.
+export async function getWorkspaceForAction() {
+  const workspace = await getBillingWorkspaceForAction();
+  if ("error" in workspace) return workspace;
+  if (!(await workspaceHasAccess(workspace))) {
+    redirect("/abonnement?erreur=acces");
+  }
+  return workspace;
 }

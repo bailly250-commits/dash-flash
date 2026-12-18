@@ -29,6 +29,7 @@ export function BottomNav() {
             <Link
               key={link.href}
               href={link.href}
+              prefetch={false}
               aria-current={active ? "page" : undefined}
               className={`flex min-h-[4.25rem] flex-col items-center justify-center gap-1 text-xs font-semibold md:min-h-11 md:min-w-28 md:flex-row md:gap-2 md:rounded-xl md:px-4 ${
                 active
