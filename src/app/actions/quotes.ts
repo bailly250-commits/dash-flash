@@ -125,19 +125,11 @@ export async function changeQuoteStatusAction(formData: FormData) {
     redirect(`/devis/${id}?erreur=date`);
   }
 
-  const { data, error } = await workspace.supabase
-    .from("quotes")
-    .update({
-      status: status as "sent" | "accepted" | "rejected",
-      ...(status === "sent"
-        ? { sent_at: new Date(`${todayInParis()}T12:00:00`).toISOString() }
-        : {}),
-      follow_up_date: status === "sent" ? followUpDate || null : null,
-    })
-    .eq("company_id", workspace.companyId)
-    .eq("id", id)
-    .select("id")
-    .maybeSingle();
+  const { data, error } = await workspace.supabase.rpc("change_quote_tracking", {
+    p_id: id,
+    p_status: status,
+    p_follow_up_date: status === "sent" ? followUpDate || null : null,
+  });
   if (error || !data) redirect("/devis?erreur=enregistrement");
 
   revalidatePath("/devis");

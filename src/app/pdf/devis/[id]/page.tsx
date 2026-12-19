@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { readIssuance } from "@/lib/document-issuance";
 import { PdfDocument } from "@/components/pdf-document";
 import { getMissingCompanyDetails } from "@/lib/company-details";
 import { getWorkspace } from "@/lib/supabase/workspace";
@@ -21,6 +22,18 @@ export default async function QuotePdfPage({
   await connection();
   const [{ id }, workspace] = await Promise.all([params, getWorkspace()]);
   if (workspace.status !== "ready") return null;
+  const { data: finalDocument, error: finalError } = await workspace.supabase.from("document_issuances")
+    .select("snapshot").eq("company_id",workspace.companyId).eq("quote_id",id).maybeSingle();
+  if (finalError) throw new Error("Impossible de vérifier l’émission du document.");
+  if (finalDocument) {
+    const issued = readIssuance(finalDocument.snapshot,"quote");
+    return <PdfDocument kind="Devis" number={issued.number} status="Définitif"
+      company={issued.company} client={issued.client} issuance={issued.details} lines={issued.lines}
+      dates={[{label:"Établi le",value:issued.issue_date},{label:"Valable jusqu’au",value:issued.details.valid_until}]}
+      amountHtCents={issued.amount_ht_cents} vatAmountCents={issued.vat_amount_cents} totalAmountCents={issued.total_amount_cents}
+      notes={issued.notes} warnings={[]} backHref={`/devis/${id}`}/>;
+  }
+
 
   const [
     { data: quote, error },

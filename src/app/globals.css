@@ -346,7 +346,7 @@ textarea {
 @media print {
   @page {
     size: A4;
-    margin: 0;
+    margin: 14mm 16mm;
   }
 
   html,
@@ -366,12 +366,18 @@ textarea {
   }
 
   .pdf-document {
-    width: 210mm;
-    min-height: 297mm;
+    width: 100%;
+    min-height: 0;
     margin: 0;
-    padding: 16mm 18mm;
+    padding: 0;
     box-shadow: none;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
+  .pdf-lines { overflow: visible; }
+  .pdf-lines thead { display: table-header-group; }
+  .pdf-lines tr, .pdf-party-grid, .pdf-dates, .pdf-amounts { break-inside: avoid; }
+  .pdf-party p, .pdf-notes p, .pdf-lines td:first-child { overflow-wrap: anywhere; }
+  .pdf-document h3 { break-after: avoid; }
+
 }

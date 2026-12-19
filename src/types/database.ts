@@ -21,6 +21,10 @@ type Table<Row, Insert, Update = Partial<Insert>> = {
 export type Database = {
   public: {
     Tables: {
+      document_issuances: Table<
+        { id: string; company_id: string; quote_id: string | null; invoice_id: string | null; number: string; invoice_sequence: number | null; issued_at: string; snapshot: Json },
+        { id?: string; company_id: string; quote_id?: string | null; invoice_id?: string | null; number: string; invoice_sequence?: number | null; issued_at: string; snapshot: Json }
+      >;
       companies: Table<
         {
           id: string;
@@ -308,6 +312,8 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      issue_document: { Args: { p_kind: string; p_id: string; p_details: Json }; Returns: string };
+      change_quote_tracking: { Args: { p_id: string; p_status: string; p_follow_up_date: string | null }; Returns: string };
       current_company_id: { Args: Record<string, never>; Returns: string | null };
       save_document_with_lines: {
         Args: {

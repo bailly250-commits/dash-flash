@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteInvoiceAction } from "@/app/actions/invoices";
+import { DocumentIssuanceForm } from "@/components/document-issuance-form";
 import { DeleteButton } from "@/components/delete-button";
 import { InvoiceForm } from "@/components/invoice-form";
 import { PaymentForm } from "@/components/payment-form";
@@ -30,6 +31,10 @@ export default async function InvoiceDetailPage({
     getWorkspace(),
   ]);
   if (workspace.status !== "ready") return null;
+  const {data:issuance,error:issuanceError} = await workspace.supabase.from("document_issuances")
+    .select("id").eq("company_id",workspace.companyId).eq("invoice_id",id).maybeSingle();
+  if (issuanceError) throw new Error("Impossible de vérifier l’émission du document.");
+
   const [
     { data: invoice, error },
     { data: initialLines, error: linesError },
@@ -84,7 +89,7 @@ export default async function InvoiceDetailPage({
         <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">
           {query.erreur === "reglements"
             ? "Cette facture ne peut pas être supprimée car elle possède des règlements."
-            : "Impossible de supprimer cette facture. Réessayez."}
+            : query.erreur === "definitive" ? "Une facture émise ne peut pas être supprimée." : "Impossible de supprimer cette facture. Réessayez."}
         </p>
       ) : null}
       <div className="mb-5 flex justify-end">
@@ -93,13 +98,15 @@ export default async function InvoiceDetailPage({
             href={`/pdf/factures/${invoice.id}`}
             className="inline-flex min-h-11 items-center rounded-xl bg-blue-800 px-4 text-sm font-semibold text-white hover:bg-blue-900"
           >
-            Télécharger PDF
+            {issuance ? "Télécharger PDF définitif" : "Aperçu PDF"}
           </Link>
+          {invoice.status === "draft" && !issuance && (
           <DeleteButton
             action={deleteInvoiceAction}
             id={invoice.id}
             confirmation="Supprimer définitivement cette facture ? Une facture ayant des règlements ne peut pas être supprimée."
           />
+          )}
         </div>
       </div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -111,13 +118,11 @@ export default async function InvoiceDetailPage({
       </div>
       <div className="grid gap-4 lg:grid-cols-[1.4fr_0.8fr]">
         <Surface>
-          <h2 className="mb-5 font-bold text-slate-950">Modifier la facture</h2>
-          <InvoiceForm
-            clients={clients}
-            invoice={invoice}
-            initialLines={initialLines}
-            today={todayInParis()}
-          />
+          {invoice.status === "draft" && !issuance ? <>
+            <h2 className="mb-5 font-bold text-slate-950">Modifier le brouillon</h2>
+            <InvoiceForm clients={clients} invoice={invoice} initialLines={initialLines} today={todayInParis()} />
+            <div className="mt-6 border-t pt-5"><h2 className="mb-3 font-bold">Émission définitive</h2><p className="mb-3 text-sm text-slate-600">Enregistrez le brouillon avant d’émettre. Le numéro de facture sera attribué automatiquement.</p><DocumentIssuanceForm kind="invoice" id={invoice.id} lines={initialLines} today={todayInParis()}/></div>
+          </> : <><h2 className="font-bold text-slate-950">{issuance ? "Facture définitive — verrouillée" : "Facture historique — conservée"}</h2><p className="mt-3 text-sm text-slate-600">{issuance ? "Les données de la facture sont figées. En cas d’erreur, une correction comptable est nécessaire ; la gestion des avoirs n’est pas encore intégrée." : "Les données historiques ne sont pas requalifiées en facture définitive. L’aperçu reste disponible sans modifier les écritures existantes."}</p></>}
         </Surface>
         <div className="space-y-4">
           <Surface>

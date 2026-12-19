@@ -23,7 +23,7 @@ export function InvoiceForm({
       {invoice ? <input type="hidden" name="id" value={invoice.id} /> : null}
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField
-          label="Numéro de facture"
+          label="Référence du brouillon"
           name="invoice_number"
           required
           maxLength={80}
@@ -55,7 +55,7 @@ export function InvoiceForm({
       />
       <div className="grid gap-5 sm:grid-cols-3">
         <TextField
-          label="Date d’émission"
+          label="Date prévue (date définitive attribuée à l’émission)"
           name="invoice_date"
           type="date"
           required
@@ -68,15 +68,11 @@ export function InvoiceForm({
           required
           defaultValue={invoice?.due_date ?? ""}
         />
-        <SelectField label="Statut" name="status" defaultValue={invoice?.status ?? "issued"}>
-          <option value="draft">Brouillon</option>
-          <option value="issued">Émise</option>
-          {invoice?.status === "cancelled" ? <option value="cancelled">Annulée</option> : null}
-        </SelectField>
+        <input type="hidden" name="status" value="draft" />
       </div>
       <TextAreaField label="Notes" name="notes" maxLength={4000} defaultValue={invoice?.notes ?? ""} />
       <FormError message={state.error} />
-      <SubmitButton>{invoice ? "Enregistrer la facture" : "Créer la facture"}</SubmitButton>
+      <SubmitButton>{invoice ? "Enregistrer le brouillon" : "Créer le brouillon"}</SubmitButton>
     </form>
   );
 }

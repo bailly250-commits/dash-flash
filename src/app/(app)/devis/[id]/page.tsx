@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { changeQuoteStatusAction, deleteQuoteAction } from "@/app/actions/quotes";
+import { DocumentIssuanceForm } from "@/components/document-issuance-form";
 import { DeleteButton } from "@/components/delete-button";
 import { QuoteForm } from "@/components/quote-form";
 import { PageHeader, StatusBadge, Surface } from "@/components/ui";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoney, todayInParis } from "@/lib/format";
 import { getWorkspace } from "@/lib/supabase/workspace";
 
 const statusNames = {
@@ -26,6 +27,10 @@ export default async function QuoteDetailPage({
     getWorkspace(),
   ]);
   if (workspace.status !== "ready") return null;
+  const {data:issuance,error:issuanceError} = await workspace.supabase.from("document_issuances")
+    .select("id").eq("company_id",workspace.companyId).eq("quote_id",id).maybeSingle();
+  if (issuanceError) throw new Error("Impossible de vérifier l’émission du document.");
+
   const [
     { data: quote, error },
     { data: clients, error: clientsError },
@@ -78,13 +83,15 @@ export default async function QuoteDetailPage({
             href={`/pdf/devis/${quote.id}`}
             className="inline-flex min-h-11 items-center rounded-xl bg-blue-800 px-4 text-sm font-semibold text-white hover:bg-blue-900"
           >
-            Télécharger PDF
+            {issuance ? "Télécharger PDF définitif" : "Aperçu PDF"}
           </Link>
+          {!issuance && (
           <DeleteButton
             action={deleteQuoteAction}
             id={quote.id}
             confirmation="Supprimer définitivement ce devis ? Cette action est irréversible."
           />
+          )}
         </div>
       </div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -93,8 +100,11 @@ export default async function QuoteDetailPage({
       </div>
       <div className="grid gap-4 lg:grid-cols-[1.4fr_0.8fr]">
         <Surface>
-          <h2 className="mb-5 font-bold text-slate-950">Modifier le devis</h2>
-          <QuoteForm clients={clients} quote={quote} initialLines={initialLines} />
+          {issuance ? <><h2 className="font-bold text-slate-950">Devis définitif — verrouillé</h2><p className="mt-3 text-sm text-slate-600">Les coordonnées, tarifs et mentions sont figés. Vous pouvez encore mettre à jour le suivi. Créez un nouveau devis si nécessaire.</p></> : <>
+            <h2 className="mb-5 font-bold text-slate-950">Modifier le devis</h2>
+            <QuoteForm clients={clients} quote={quote} initialLines={initialLines} />
+            {quote.status === "draft" ? <div className="mt-6 border-t pt-5"><h2 className="mb-3 font-bold">Établir le devis définitif</h2><p className="mb-3 text-sm text-slate-600">Enregistrez le brouillon avant de le finaliser.</p><DocumentIssuanceForm kind="quote" id={quote.id} lines={initialLines} today={todayInParis()}/></div> : <p className="mt-4 text-sm text-slate-600">Ce devis est suivi comme document historique ou non finalisé. L’émission définitive est réservée aux brouillons.</p>}
+          </>}
         </Surface>
         <div className="space-y-4">
           <Surface>

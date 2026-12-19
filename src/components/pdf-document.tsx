@@ -3,6 +3,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { PrintDocumentButton } from "@/components/print-document-button";
 import { formatDate, formatMoney } from "@/lib/format";
 import { calculateLineTotals, formatScaledDecimal } from "@/lib/document-lines";
+import type { IssuanceDetails } from "@/lib/document-issuance";
 import type { DocumentLineRow } from "@/lib/queries";
 
 type PdfDocumentProps = {
@@ -30,7 +31,8 @@ type PdfDocumentProps = {
   amountHtCents: number;
   vatAmountCents: number;
   totalAmountCents: number;
-  lines: DocumentLineRow[];
+  lines: (DocumentLineRow & { unit?: string })[];
+  issuance?: IssuanceDetails;
   notes: string | null;
   warnings: string[];
   backHref: string;
@@ -56,6 +58,7 @@ export function PdfDocument({
   warnings,
   backHref,
   payments,
+  issuance,
 }: PdfDocumentProps) {
   return (
     <main className="pdf-preview-page">
@@ -67,6 +70,7 @@ export function PdfDocument({
       </div>
       <section className="pdf-preview-warning" aria-labelledby="pdf-warning-title">
         <h1 id="pdf-warning-title">Avant de télécharger</h1>
+        {!issuance ? <>
         <p>
           Cet aperçu n’est pas un devis ou une facture définitif. Des mentions
           obligatoires ou propres à votre activité peuvent manquer. Vérifiez-les
@@ -75,6 +79,7 @@ export function PdfDocument({
         <ul>
           {warnings.map((warning) => <li key={warning}>{warning}</li>)}
         </ul>
+        </> : <p>Document émis : les données de facturation sont figées.</p>}
         <p>
           L’impression ou l’enregistrement en PDF ne constitue pas une
           facturation électronique réglementaire.
@@ -87,22 +92,23 @@ export function PdfDocument({
       </section>
 
       <article className="pdf-document">
-        <div className="pdf-document-notice">
+        {!issuance && <div className="pdf-document-notice">
           APERÇU — NON DESTINÉ À ÊTRE ÉMIS COMME DOCUMENT DÉFINITIF
-        </div>
+        </div>}
         <header className="pdf-document-header">
           <BrandLogo className="pdf-document-logo" />
           <div className="pdf-document-heading">
             <p>{kind}</p>
             <h2>{number}</h2>
-            <span>Statut enregistré : {status}</span>
+            {!issuance && <span>Statut enregistré : {status}</span>}
           </div>
         </header>
 
         <section className="pdf-party-grid" aria-label="Coordonnées">
           <div className="pdf-party">
             <h3>Entreprise</h3>
-            <p className="pdf-party-name">{company.name}</p>
+            <p className="pdf-party-name">{issuance?.issuer_identity ?? company.name}</p>
+            {issuance && issuance.issuer_identity !== company.name && <p>Nom commercial : {company.name}</p>}
             {company.address ? <p>{company.address}</p> : null}
             {[company.postal_code, company.city].filter(Boolean).length ? (
               <p>{[company.postal_code, company.city].filter(Boolean).join(" ")}</p>
@@ -110,7 +116,8 @@ export function PdfDocument({
             {company.phone ? <p className="pdf-no-wrap">{company.phone}</p> : null}
             {company.email ? <p>{company.email}</p> : null}
             {company.siret ? <p className="pdf-no-wrap">SIRET : {company.siret}</p> : null}
-            {company.vat_number ? <p className="pdf-no-wrap">N° TVA : {company.vat_number}</p> : null}
+            {issuance && company.siret && <p>SIREN : {company.siret.slice(0,9)}</p>}
+            {company.vat_number && issuance?.tax_regime !== "franchise" ? <p className="pdf-no-wrap">N° TVA : {company.vat_number}</p> : null}
             {company.legal_information ? (
               <p className="pdf-preserve-lines">{company.legal_information}</p>
             ) : null}
@@ -119,6 +126,7 @@ export function PdfDocument({
             <h3>Client</h3>
             <p className="pdf-party-name">{client.name}</p>
             {client.address ? <p className="pdf-preserve-lines">{client.address}</p> : <p>Adresse non renseignée</p>}
+            {issuance?.buyer_type === "professional" && <p>SIREN : {issuance.buyer_siren}</p>}
             {client.email ? <p>{client.email}</p> : null}
             {client.phone ? <p className="pdf-no-wrap">{client.phone}</p> : null}
           </div>
@@ -133,6 +141,12 @@ export function PdfDocument({
           ))}
         </section>
 
+        {issuance && <section className="pdf-notes">
+          <h3>Opération</h3>
+          <p>{({services:"Prestations de services",goods:"Livraison de biens",mixed:"Livraison de biens et prestations de services"})[issuance.operation]}</p>
+          <p className="pdf-preserve-lines">Lieu d’exécution / livraison : {issuance.performance_address}</p>
+        </section>}
+
         {lines.length ? (
           <section className="pdf-lines">
             <h3>Détail des prestations</h3>
@@ -140,7 +154,7 @@ export function PdfDocument({
               <thead>
                 <tr>
                   <th>Désignation</th>
-                  <th>Qté</th>
+                  <th>Qté / unité</th>
                   <th>Prix unitaire HT</th>
                   <th>TVA</th>
                   <th>Total HT</th>
@@ -160,9 +174,9 @@ export function PdfDocument({
                   return (
                     <tr key={line.id}>
                       <td>{line.description}</td>
-                      <td>{formatScaledDecimal(Math.round(line.quantity * 1000), 3)}</td>
+                      <td>{formatScaledDecimal(Math.round(line.quantity * 1000), 3)}{line.unit ? ` ${line.unit}` : ""}</td>
                       <td>{formatMoney(line.unit_price_ht_cents)}</td>
-                      <td>{formatScaledDecimal(line.vat_rate_basis_points, 2)} %</td>
+                      <td>{issuance?.tax_regime === "franchise" ? "Non applicable" : `${formatScaledDecimal(line.vat_rate_basis_points, 2)} %`}</td>
                       <td>{formatMoney(totals.amountHtCents)}</td>
                       <td>{formatMoney(totals.totalAmountCents)}</td>
                     </tr>
@@ -180,11 +194,16 @@ export function PdfDocument({
             <strong>{formatMoney(amountHtCents)}</strong>
           </p>
           <p>
-            <span>TVA enregistrée</span>
+            <span>{issuance?.tax_regime === "franchise" ? "TVA non applicable" : "TVA"}</span>
             <strong>{formatMoney(vatAmountCents)}</strong>
           </p>
+          {issuance?.tax_regime === "normal" && [...new Set(lines.map(line=>line.vat_rate_basis_points))].sort((a,b)=>a-b).map(rate=>{
+            const group = lines.filter(line=>line.vat_rate_basis_points===rate).map(line=>calculateLineTotals(Math.round(line.quantity*1000),line.unit_price_ht_cents,rate));
+            return <p key={rate}><span>Base HT {formatMoney(group.reduce((sum,t)=>sum+(t?.amountHtCents??0),0))} · TVA {formatScaledDecimal(rate,2)} %</span><strong>{formatMoney(group.reduce((sum,t)=>sum+(t?.vatAmountCents??0),0))}</strong></p>;
+          })}
+          {issuance?.tax_regime === "franchise" && <p className="pdf-amounts-note">{issuance.tax_mention}</p>}
           <p className="pdf-total">
-            <span>Total toutes taxes comprises (TTC)</span>
+            <span>{issuance?.tax_regime === "franchise" ? "Total à payer" : "Total toutes taxes comprises (TTC)"}</span>
             <strong>{formatMoney(totalAmountCents)}</strong>
           </p>
           {!lines.length ? (
@@ -193,6 +212,16 @@ export function PdfDocument({
             </p>
           ) : null}
         </section>
+
+        {issuance && <section className="pdf-notes">
+          <h3>Conditions et mentions</h3>
+          {issuance.execution_terms && <p className="pdf-preserve-lines">Exécution : {issuance.execution_terms}</p>}
+          {issuance.quote_fee && <p>Coût du devis : {issuance.quote_fee}</p>}
+          {issuance.labor_terms && <p className="pdf-preserve-lines">Main-d’œuvre et déplacement : {issuance.labor_terms}</p>}
+          <p className="pdf-preserve-lines">Paiement : {issuance.payment_terms}</p>
+          {issuance.buyer_type === "professional" && <><p className="pdf-preserve-lines">Escompte : {issuance.early_discount}</p><p className="pdf-preserve-lines">Pénalités de retard : {issuance.late_penalty}</p><p>Indemnité forfaitaire pour frais de recouvrement en cas de retard de paiement : 40 €.</p></>}
+          {issuance.other_mentions && <p className="pdf-preserve-lines">{issuance.other_mentions}</p>}
+        </section>}
 
         {payments ? (
           <section className="pdf-payments">
@@ -230,7 +259,8 @@ export function PdfDocument({
           </section>
         ) : null}
 
-        <footer className="pdf-document-footer">
+        {issuance && kind === "Devis" && <section className="pdf-notes"><h3>Accord du client</h3><p>Date et signature précédées de « Bon pour accord »</p><div style={{minHeight: "72px"}}/></section>}
+        {!issuance && <footer className="pdf-document-footer">
           <p>
             Document préparatoire généré avec les seules informations
             enregistrées dans Dash Flash.
@@ -239,7 +269,7 @@ export function PdfDocument({
             Les mentions applicables doivent être vérifiées avant émission.
             Ce PDF ne vaut pas facturation électronique réglementaire.
           </p>
-        </footer>
+        </footer>}
       </article>
     </main>
   );

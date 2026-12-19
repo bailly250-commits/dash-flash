@@ -41,10 +41,9 @@ export async function saveInvoiceAction(
     return { error: "Vérifiez les montants HT, TVA et TTC (TTC = HT + TVA)." };
   }
   if (
-    !["draft", "issued", "cancelled"].includes(status) ||
-    (status === "cancelled" && !id)
+    status !== "draft"
   ) {
-    return { error: "Le statut de la facture est invalide." };
+    return { error: "Enregistrez un brouillon, puis utilisez l’émission définitive." };
   }
 
   const values = {
@@ -53,7 +52,7 @@ export async function saveInvoiceAction(
     client_id: clientId,
     invoice_date: invoiceDate,
     due_date: dueDate,
-    status: status as "draft" | "issued" | "cancelled",
+    status: "draft" as const,
     ...(amounts ?? {}),
     notes: notes || null,
   };
@@ -85,12 +84,13 @@ export async function deleteInvoiceAction(formData: FormData) {
 
   const { data: invoice, error: invoiceError } = await workspace.supabase
     .from("invoices")
-    .select("id, client_id")
+    .select("id, client_id, status")
     .eq("company_id", workspace.companyId)
     .eq("id", id)
     .maybeSingle();
   if (invoiceError) redirect(`/argent/${id}?erreur=suppression`);
   if (!invoice) redirect("/argent");
+  if (invoice.status !== "draft") redirect(`/argent/${id}?erreur=definitive`);
 
   const { data: payments, error: paymentError } = await workspace.supabase
     .from("payments")
