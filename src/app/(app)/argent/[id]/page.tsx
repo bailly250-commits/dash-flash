@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteInvoiceAction } from "@/app/actions/invoices";
-import { DocumentIssuanceForm } from "@/components/document-issuance-form";
+import { DocumentIssuanceSection } from "@/components/document-issuance-section";
 import { DeleteButton } from "@/components/delete-button";
 import { InvoiceForm } from "@/components/invoice-form";
 import { PaymentForm } from "@/components/payment-form";
@@ -121,7 +121,7 @@ export default async function InvoiceDetailPage({
           {invoice.status === "draft" && !issuance ? <>
             <h2 className="mb-5 font-bold text-slate-950">Modifier le brouillon</h2>
             <InvoiceForm clients={clients} invoice={invoice} initialLines={initialLines} today={todayInParis()} />
-            <div className="mt-6 border-t pt-5"><h2 className="mb-3 font-bold">Émission définitive</h2><p className="mb-3 text-sm text-slate-600">Enregistrez le brouillon avant d’émettre. Le numéro de facture sera attribué automatiquement.</p><DocumentIssuanceForm kind="invoice" id={invoice.id} lines={initialLines} today={todayInParis()}/></div>
+            <div className="mt-6 border-t pt-5"><h2 className="mb-3 font-bold">Émission définitive</h2><p className="mb-3 text-sm text-slate-600">Enregistrez le brouillon avant d’émettre. Le numéro de facture sera attribué automatiquement.</p><DocumentIssuanceSection supabase={workspace.supabase} companyId={workspace.companyId} clientId={invoice.client_id} kind="invoice" id={invoice.id} lines={initialLines} today={todayInParis()}/></div>
           </> : <><h2 className="font-bold text-slate-950">{issuance ? "Facture définitive — verrouillée" : "Facture historique — conservée"}</h2><p className="mt-3 text-sm text-slate-600">{issuance ? "Les données de la facture sont figées. En cas d’erreur, une correction comptable est nécessaire ; la gestion des avoirs n’est pas encore intégrée." : "Les données historiques ne sont pas requalifiées en facture définitive. L’aperçu reste disponible sans modifier les écritures existantes."}</p></>}
         </Surface>
         <div className="space-y-4">

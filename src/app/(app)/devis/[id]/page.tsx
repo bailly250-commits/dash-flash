@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { changeQuoteStatusAction, deleteQuoteAction } from "@/app/actions/quotes";
-import { DocumentIssuanceForm } from "@/components/document-issuance-form";
+import { DocumentIssuanceSection } from "@/components/document-issuance-section";
 import { DeleteButton } from "@/components/delete-button";
 import { QuoteForm } from "@/components/quote-form";
 import { PageHeader, StatusBadge, Surface } from "@/components/ui";
@@ -103,7 +103,7 @@ export default async function QuoteDetailPage({
           {issuance ? <><h2 className="font-bold text-slate-950">Devis définitif — verrouillé</h2><p className="mt-3 text-sm text-slate-600">Les coordonnées, tarifs et mentions sont figés. Vous pouvez encore mettre à jour le suivi. Créez un nouveau devis si nécessaire.</p></> : <>
             <h2 className="mb-5 font-bold text-slate-950">Modifier le devis</h2>
             <QuoteForm clients={clients} quote={quote} initialLines={initialLines} />
-            {quote.status === "draft" ? <div className="mt-6 border-t pt-5"><h2 className="mb-3 font-bold">Établir le devis définitif</h2><p className="mb-3 text-sm text-slate-600">Enregistrez le brouillon avant de le finaliser.</p><DocumentIssuanceForm kind="quote" id={quote.id} lines={initialLines} today={todayInParis()}/></div> : <p className="mt-4 text-sm text-slate-600">Ce devis est suivi comme document historique ou non finalisé. L’émission définitive est réservée aux brouillons.</p>}
+            {quote.status === "draft" ? <div className="mt-6 border-t pt-5"><h2 className="mb-3 font-bold">Établir le devis définitif</h2><p className="mb-3 text-sm text-slate-600">Enregistrez le brouillon avant de le finaliser.</p><DocumentIssuanceSection supabase={workspace.supabase} companyId={workspace.companyId} clientId={quote.client_id} kind="quote" id={quote.id} lines={initialLines} today={todayInParis()}/></div> : <p className="mt-4 text-sm text-slate-600">Ce devis est suivi comme document historique ou non finalisé. L’émission définitive est réservée aux brouillons.</p>}
           </>}
         </Surface>
         <div className="space-y-4">
