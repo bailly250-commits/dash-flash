@@ -15,7 +15,7 @@ export async function getBillingWorkspace() {
     error: authError,
   } = await supabase.auth.getUser();
 
-  if (authError || !user) redirect("/connexion");
+  if (authError || !user || !user.email_confirmed_at) redirect("/connexion");
 
   const { data: profile, error } = await supabase
     .from("profiles")
@@ -51,7 +51,7 @@ export async function getBillingWorkspaceForAction() {
     error: authError,
   } = await supabase.auth.getUser();
 
-  if (authError || !user) {
+  if (authError || !user || !user.email_confirmed_at) {
     return { error: "Votre session a expiré. Connectez-vous de nouveau." } as const;
   }
 

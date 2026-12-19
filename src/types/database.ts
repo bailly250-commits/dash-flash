@@ -37,6 +37,8 @@ export type Database = {
           siret: string | null;
           vat_number: string | null;
           legal_information: string | null;
+          logo_data_url: string | null;
+          signature_data_url: string | null;
           created_at: string;
         },
         {
@@ -50,6 +52,8 @@ export type Database = {
           siret?: string | null;
           vat_number?: string | null;
           legal_information?: string | null;
+          logo_data_url?: string | null;
+          signature_data_url?: string | null;
           created_at?: string;
         }
       >;

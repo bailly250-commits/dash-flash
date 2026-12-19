@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { textField } from "@/lib/format";
+import { validCompanyLogo } from "@/lib/company-logo-server";
 import { getWorkspaceForAction } from "@/lib/supabase/workspace";
 import type { FormState } from "@/types/forms";
 
@@ -72,4 +73,28 @@ export async function saveCompanyAction(
   revalidatePath("/pdf/devis/[id]", "page");
   revalidatePath("/pdf/factures/[id]", "page");
   return { success: "Les informations de l’entreprise ont été enregistrées." };
+}
+
+export async function saveCompanyLogoAction(
+  _previousState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const workspace=await getWorkspaceForAction();
+  if ("error" in workspace) return {error:workspace.error};
+  const intent=formData.get("intent");
+  const kind=formData.get("image_kind");
+  const candidate=formData.get("logo_data_url");
+  if(kind!=="logo"&&kind!=="signature") return {error:"Type d’image invalide."};
+  if (intent!=="remove" && (intent!=="save" || !validCompanyLogo(candidate))) {
+    return {error:"Image invalide. Choisissez une image PNG, JPEG ou WebP, puis réessayez."};
+  }
+  const value=intent==="remove"?null:candidate as string;
+  const {data,error}=await workspace.supabase.from("companies")
+    .update(kind==="logo"?{logo_data_url:value}:{signature_data_url:value})
+    .eq("id",workspace.companyId).select("id").maybeSingle();
+  if(error || !data) return {error:"L’image n’a pas pu être enregistrée. Réessayez."};
+  revalidatePath("/entreprise");
+  revalidatePath("/pdf/devis/[id]","page");
+  revalidatePath("/pdf/factures/[id]","page");
+  return {success:intent==="remove"?"Image retirée.":kind==="logo"?"Logo enregistré. Il figurera sur vos nouveaux documents.":"Signature / cachet enregistré. Vous choisirez de l’ajouter lors de l’émission."};
 }

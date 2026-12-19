@@ -1,6 +1,6 @@
 # Dash Flash
 
-Dash Flash est un MVP mobile-first pour les TPE et artisans. Il met en avant l’essentiel : les actions du jour, les devis à relancer, les factures à encaisser et les coordonnées clients. Les données sont séparées par entreprise avec Supabase Row Level Security (RLS).
+Dash Flash est une application mobile-first pour les indépendants, TPE, PME et autres entreprises. Il met en avant l’essentiel : les actions du jour, les devis à relancer, les factures à encaisser et les coordonnées clients. Les données sont séparées par entreprise avec Supabase Row Level Security (RLS).
 
 ## Fonctions du MVP
 

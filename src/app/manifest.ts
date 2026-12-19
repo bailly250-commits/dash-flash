@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Dash Flash",
     short_name: "Dash Flash",
-    description: "Ton entreprise. L’essentiel, maintenant.",
+    description: "Devis, factures, clients et gestion d’entreprise.",
     start_url: "/",
     display: "standalone",
     background_color: "#07111f",

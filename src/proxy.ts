@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database";
+import { sessionCookieOptions } from "@/lib/supabase/session-cookie";
 import { getSupabaseEnvironment } from "@/lib/supabase/env";
 
 const protectedPaths = [
@@ -24,6 +25,11 @@ function isProtectedPath(pathname: string) {
   );
 }
 
+function privateResponse(response:NextResponse) {
+  response.headers.set("Cache-Control","private, no-store, max-age=0, must-revalidate");
+  return response;
+}
+
 function redirectToConnection(
   request: NextRequest,
   reason: string,
@@ -37,7 +43,7 @@ function redirectToConnection(
   previousResponse?.cookies.getAll().forEach((cookie) =>
     redirectResponse.cookies.set(cookie),
   );
-  return redirectResponse;
+  return privateResponse(redirectResponse);
 }
 
 export async function proxy(request: NextRequest) {
@@ -55,6 +61,7 @@ export async function proxy(request: NextRequest) {
     environment.url,
     environment.publishableKey,
     {
+      cookieOptions: sessionCookieOptions,
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -65,7 +72,7 @@ export async function proxy(request: NextRequest) {
           );
           response = NextResponse.next({ request });
           cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options),
+            response.cookies.set(name, value, {...options,...sessionCookieOptions}),
           );
         },
       },
@@ -77,11 +84,11 @@ export async function proxy(request: NextRequest) {
     error,
   } = await supabase.auth.getUser();
 
-  if (error || !user) {
+  if (error || !user || !user.email_confirmed_at) {
     return redirectToConnection(request, "auth", response);
   }
 
-  return response;
+  return privateResponse(response);
 }
 
 export const config = {

@@ -52,7 +52,7 @@ export default async function QuotePdfPage({
       workspace.supabase
         .from("companies")
         .select(
-          "name, address, postal_code, city, phone, email, siret, vat_number, legal_information",
+          "name, address, postal_code, city, phone, email, siret, vat_number, legal_information, logo_data_url",
         )
         .eq("id", workspace.companyId)
         .maybeSingle(),

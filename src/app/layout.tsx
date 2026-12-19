@@ -6,7 +6,7 @@ export const metadata: Metadata = {
     default: "Dash Flash",
     template: "%s | Dash Flash",
   },
-  description: "Ton entreprise. L’essentiel, maintenant.",
+  description: "Gestion des devis, factures et clients pour les indépendants et les entreprises.",
 };
 
 export default function RootLayout({

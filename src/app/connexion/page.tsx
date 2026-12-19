@@ -40,7 +40,7 @@ export default async function ConnectionPage({
           Connexion
         </h1>
         <p className="mt-2 text-sm text-slate-600">
-          Ton entreprise. L’essentiel, maintenant.
+          Devis, factures, clients et gestion quotidienne pour les indépendants et les entreprises.
         </p>
         {message ? (
           <div
@@ -67,7 +67,7 @@ export default async function ConnectionPage({
             <section className="border-t border-slate-200 pt-7">
               <h2 className="mb-1 text-lg font-semibold">Créer un compte</h2>
               <p className="mb-4 text-sm text-slate-600">
-                Un espace privé sera créé pour votre entreprise.
+                Créez un espace privé pour votre activité, quel que soit votre métier.
               </p>
               <SignUpForm />
             </section>

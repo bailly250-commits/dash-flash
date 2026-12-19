@@ -3,12 +3,12 @@ import { BrandLogo } from "@/components/brand-logo";
 import { WhatsAppSupport } from "@/components/whatsapp-support";
 
 const steps = [
-  { title: "Configurez votre entreprise", detail: "Dans Mon entreprise, renseignez vos coordonnées, SIRET et informations de facturation. Elles seront utilisées dans vos documents.", href: "/entreprise", button: "Mon entreprise" },
+  { title: "Configurez votre entreprise", detail: "Dans Mon entreprise, renseignez vos coordonnées, SIRET et informations de facturation. Ajoutez votre logo et, si vous le souhaitez, une signature ou un cachet.", href: "/entreprise", button: "Mon entreprise" },
   { title: "Enregistrez votre premier client", detail: "Ouvrez Clients, créez un client, puis renseignez son nom et ses coordonnées. Vous pourrez le réutiliser dans vos devis, factures et rendez-vous.", href: "/clients/nouveau", button: "Créer un client" },
   { title: "Préparez un devis", detail: "Dans Devis, choisissez votre client, indiquez un numéro et ajoutez vos prestations, quantités, prix et TVA. Enregistrez le devis, puis ouvrez-le pour accéder au PDF et suivre son statut.", href: "/devis/nouveau", button: "Créer un devis" },
   { title: "Suivez vos factures et encaissements", detail: "Ouvrez Argent pour créer une facture, préciser sa date d’échéance et enregistrer les paiements reçus. Retrouvez les sommes restant à récupérer.", href: "/argent/nouveau", button: "Créer une facture" },
-  { title: "Planifiez vos interventions", detail: "Dans Agenda, créez un rendez-vous en choisissant le client, le jour, l’heure et l’adresse d’intervention.", href: "/agenda/nouveau", button: "Créer un rendez-vous" },
-  { title: "Organisez vos chantiers", detail: "Dans Chantiers, créez un chantier associé à un client. Suivez son statut, son avancement, ses dates et ses tâches.", href: "/chantiers/nouveau", button: "Créer un chantier" },
+  { title: "Planifiez vos rendez-vous", detail: "Dans Agenda, créez un rendez-vous en choisissant le client, le jour, l’heure et l’adresse d’intervention.", href: "/agenda/nouveau", button: "Créer un rendez-vous" },
+  { title: "Organisez vos projets et chantiers", detail: "Dans Chantiers, créez un chantier associé à un client. Suivez son statut, son avancement, ses dates et ses tâches.", href: "/chantiers/nouveau", button: "Créer un chantier" },
   { title: "Pilotez votre activité", detail: "La page Flash regroupe les actions prioritaires, notamment les relances, les factures à suivre et vos rendez-vous. La rubrique Abonnement vous permet de gérer votre formule.", href: "/", button: "Ouvrir Flash" },
 ];
 

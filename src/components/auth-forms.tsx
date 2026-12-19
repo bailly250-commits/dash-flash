@@ -12,10 +12,11 @@ function FormError({ message }: { message?: string }) {
   );
 }
 
-function AuthSubmit({ label }: { label: string }) {
+function AuthSubmit({ label,pending }: { label: string;pending:boolean }) {
   return (
     <button
       type="submit"
+      disabled={pending}
       className="min-h-12 w-full rounded-xl bg-blue-800 px-4 font-semibold text-white transition hover:bg-blue-900 disabled:opacity-60"
     >
       {label}
@@ -48,7 +49,7 @@ export function SignInForm() {
         />
       </label>
       <FormError message={state.error} />
-      <AuthSubmit label={pending ? "Connexion…" : "Se connecter"} />
+      <AuthSubmit pending={pending} label={pending ? "Connexion…" : "Se connecter"} />
     </form>
   );
 }
@@ -79,10 +80,10 @@ export function SignUpForm() {
         />
       </label>
       <label className="block text-sm font-medium text-slate-700">
-        Mot de passe (8 caractères minimum)
+        Mot de passe (12 caractères minimum)
         <input
           required
-          minLength={8}
+          minLength={12}
           type="password"
           name="password"
           autoComplete="new-password"
@@ -90,7 +91,7 @@ export function SignUpForm() {
         />
       </label>
       <FormError message={state.error} />
-      <AuthSubmit label={pending ? "Création…" : "Créer mon espace"} />
+      <AuthSubmit pending={pending} label={pending ? "Création…" : "Créer mon espace"} />
     </form>
   );
 }

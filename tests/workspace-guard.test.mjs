@@ -9,9 +9,9 @@ const {hasSubscriptionAccess}=await import("../src/lib/subscription-access.ts");
 const file=new URL("../src/lib/supabase/workspace.ts",import.meta.url).pathname;
 test("real DAL denies canceled and expired accounts before exposing workspace; billing stays open",async()=>{
   let sub={status:"canceled",trial_ends_at:"2099-01-01T00:00:00Z",current_period_end:"2099-01-01T00:00:00Z"};
-  let dbError=false, authenticated=true;
+  let dbError=false, authenticated=true, emailConfirmed=true;
   const mock={
-    auth:{getUser:async()=>({data:{user:authenticated?{id:"user"}:null},error:null})},
+    auth:{getUser:async()=>({data:{user:authenticated?{id:"user",email_confirmed_at:emailConfirmed?"2026-01-01T00:00:00Z":undefined}:null},error:null})},
     from(table){
       return {select(){return this},eq(){return this},async maybeSingle(){
         if(table==="profiles") return {data:{company_id:"company"},error:null};
@@ -44,6 +44,10 @@ test("real DAL denies canceled and expired accounts before exposing workspace; b
   await assert.rejects(x.getWorkspace(),/REDIRECT \/abonnement/);
   sub=null;
   await assert.rejects(x.getWorkspaceForAction(),/REDIRECT \/abonnement/);
+  emailConfirmed=false;
+  await assert.rejects(x.getWorkspace(),/REDIRECT \/connexion/);
+  assert.ok((await x.getWorkspaceForAction()).error);
+  emailConfirmed=true;
   authenticated=false;
   await assert.rejects(x.getWorkspace(),/REDIRECT \/connexion/);
   assert.ok((await x.getWorkspaceForAction()).error);

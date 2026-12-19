@@ -20,7 +20,7 @@ export async function issueDocumentAction(_previous: FormState, formData: FormDa
     if (/^unit_[0-9a-f-]{36}$/i.test(key) && typeof value === "string") units[key.slice(5)] = value.trim();
   }
   const {error} = await workspace.supabase.rpc("issue_document", {
-    p_kind: kind, p_id: id, p_details: {...values,units,confirmed:formData.get("confirmed")==="on",series_confirmed:formData.get("series_confirmed")==="on"},
+    p_kind: kind, p_id: id, p_details: {...values,units,confirmed:formData.get("confirmed")==="on",series_confirmed:formData.get("series_confirmed")==="on",include_company_signature:formData.get("include_company_signature")==="on"},
   });
   if (error) return {error: error.code === "P0001" ? error.message : "L’émission a échoué. Vérifiez les informations, puis réessayez. Aucun numéro définitif n’a été attribué."};
   const base = kind === "invoice" ? "/argent" : "/devis";

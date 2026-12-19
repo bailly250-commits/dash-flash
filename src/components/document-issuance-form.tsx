@@ -4,7 +4,7 @@ import { issueDocumentAction } from "@/app/actions/document-issuance";
 import type { DocumentLineRow } from "@/lib/queries";
 import { FormError, SelectField, SubmitButton, TextAreaField, TextField } from "./form-ui";
 
-export function DocumentIssuanceForm({kind,id,lines,today}: {kind:"invoice"|"quote";id:string;lines:DocumentLineRow[];today:string}) {
+export function DocumentIssuanceForm({kind,id,lines,today,hasCompanySignature=false}: {kind:"invoice"|"quote";id:string;lines:DocumentLineRow[];today:string;hasCompanySignature?:boolean}) {
   const [state,action] = useActionState(issueDocumentAction,{});
   // Controlled inputs retain their values when a server action returns a validation error.
   const [draft,setDraft] = useState<Record<string,string>>({});
@@ -43,6 +43,7 @@ export function DocumentIssuanceForm({kind,id,lines,today}: {kind:"invoice"|"quo
       <fieldset className="space-y-3"><legend className="font-semibold text-sm">Unités des lignes détaillées</legend>{lines.map(line=><TextField key={line.id} label={`${line.description} — unité (heure, mètre, pièce…)`} {...field(`unit_${line.id}`)} maxLength={50} required />)}</fieldset>
       <TextAreaField label="Moyens et conditions de paiement" {...field("payment_terms")} required maxLength={2000}/>
       <TextAreaField label="Mentions spécifiques à votre activité et au client (assurance, garanties, déchets, adresse de facturation distincte, numéro de commande, TVA sur les débits, etc.). Renseignez toutes celles qui s’appliquent." {...field("other_mentions")} maxLength={4000}/>
+      {hasCompanySignature && <label className="flex gap-2 text-sm"><input type="checkbox" {...checkbox("include_company_signature")}/>Ajouter ma signature ou mon cachet enregistré à ce document. Je confirme être autorisé à l’utiliser.</label>}
       {invoice && <label className="flex gap-2 text-sm"><input type="checkbox" required {...checkbox("series_confirmed")}/>J’autorise la série dédiée DF-F- (numéro automatique continu). Je vérifie qu’elle est compatible avec ma numérotation comptable et justifiée si je facture également ailleurs.</label>}
       <label className="flex gap-2 text-sm"><input type="checkbox" {...checkbox("confirmed")} required/>J’ai relu le brouillon, vérifié l’identité, les dates, les montants, la TVA et toutes les mentions légales et professionnelles applicables. Je confirme l’émission : les données du document seront figées.</label>
       <FormError message={state.error ? state.error + " Vos réponses sont conservées dans ce formulaire." : undefined}/>

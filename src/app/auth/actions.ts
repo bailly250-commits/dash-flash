@@ -17,13 +17,15 @@ export async function signInAction(
   }
 
   const email = textField(formData, "email");
-  const password = textField(formData, "password");
+  const rawPassword=formData.get("password");
+  const password=typeof rawPassword==="string"?rawPassword:"";
   if (!email || !password) {
     return { error: "Saisissez votre adresse e-mail et votre mot de passe." };
   }
 
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data,error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: "E-mail ou mot de passe incorrect." };
+  if(!data.user?.email_confirmed_at){ await supabase.auth.signOut({scope:"local"}); return {error:"Confirmez votre adresse e-mail avant de vous connecter."}; }
   redirect("/");
 }
 
@@ -37,13 +39,14 @@ export async function signUpAction(
   }
 
   const email = textField(formData, "email");
-  const password = textField(formData, "password");
+  const rawPassword=formData.get("password");
+  const password=typeof rawPassword==="string"?rawPassword:"";
   const companyName = textField(formData, "company_name");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { error: "Saisissez une adresse e-mail valide." };
   }
-  if (password.length < 8) {
-    return { error: "Le mot de passe doit contenir au moins 8 caractères." };
+  if (password.length < 12) {
+    return { error: "Le mot de passe doit contenir au moins 12 caractères." };
   }
   if (companyName.length < 2 || companyName.length > 120) {
     return { error: "Le nom de l’entreprise doit contenir 2 à 120 caractères." };
@@ -65,13 +68,12 @@ export async function signUpAction(
   if (error) {
     return {
       error:
-        error.code === "user_already_exists"
-          ? "Un compte existe déjà avec cette adresse e-mail."
-          : "La création du compte a échoué. Vérifiez les informations puis réessayez.",
+        "La création du compte a échoué. Vérifiez les informations puis réessayez.",
     };
   }
 
-  if (data.session) redirect("/");
+  if (data.session && data.user?.email_confirmed_at) redirect("/");
+  if (data.session) await supabase.auth.signOut({scope:"local"});
   redirect("/connexion?inscription=confirmee");
 }
 

@@ -113,6 +113,31 @@ textarea {
   height: auto;
 }
 
+.pdf-company-logo {
+  max-width: 48mm;
+  max-height: 23mm;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  align-self: flex-start;
+}
+
+.pdf-signature-space {
+  min-height: 56px;
+}
+.pdf-signature-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 1.5rem;
+}
+.pdf-company-signature {
+  width: auto;
+  height: auto;
+  max-width: 46mm;
+  max-height: 18mm;
+  object-fit: contain;
+}
+
 .pdf-document-heading {
   text-align: right;
 }
@@ -373,7 +398,17 @@ textarea {
     box-shadow: none;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+    font-size: 10pt;
+    line-height: 1.35;
   }
+  .pdf-document-header { padding-bottom: 0.75rem; }
+  .pdf-party-grid, .pdf-dates { margin-top: 1rem; }
+  .pdf-dates { padding: 0.55rem 0.75rem; gap: 1rem; }
+  .pdf-lines, .pdf-amounts, .pdf-payments, .pdf-notes { margin-top: 1.1rem; }
+  .pdf-lines th, .pdf-lines td { padding: 0.29rem 0.3rem; }
+  .pdf-amounts > p, .pdf-payments > p { padding: 0.4rem 0; }
+  .pdf-signature { break-inside: avoid; }
+  .pdf-signature-space { min-height: 48px; }
   .pdf-lines { overflow: visible; }
   .pdf-lines thead { display: table-header-group; }
   .pdf-lines tr, .pdf-party-grid, .pdf-dates, .pdf-amounts { break-inside: avoid; }

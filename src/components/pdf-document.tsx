@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
+import Image from "next/image";
+import { isCompanyLogo } from "@/lib/company-logo";
 import { PrintDocumentButton } from "@/components/print-document-button";
 import { formatDate, formatMoney } from "@/lib/format";
 import { calculateLineTotals, formatScaledDecimal } from "@/lib/document-lines";
@@ -20,6 +22,8 @@ type PdfDocumentProps = {
     siret: string | null;
     vat_number: string | null;
     legal_information: string | null;
+    logo_data_url?: string | null;
+    signature_data_url?: string | null;
   };
   client: {
     name: string;
@@ -60,6 +64,7 @@ export function PdfDocument({
   payments,
   issuance,
 }: PdfDocumentProps) {
+  const signature=issuance?.company_signature_included && isCompanyLogo(company.signature_data_url) ? company.signature_data_url : null;
   return (
     <main className="pdf-preview-page">
       <div className="pdf-preview-toolbar">
@@ -96,7 +101,7 @@ export function PdfDocument({
           APERÇU — NON DESTINÉ À ÊTRE ÉMIS COMME DOCUMENT DÉFINITIF
         </div>}
         <header className="pdf-document-header">
-          <BrandLogo className="pdf-document-logo" />
+          {isCompanyLogo(company.logo_data_url) ? <Image unoptimized loading="eager" src={company.logo_data_url} alt={`Logo ${company.name}`} width={600} height={600} className="pdf-document-logo pdf-company-logo"/> : <BrandLogo className="pdf-document-logo" />}
           <div className="pdf-document-heading">
             <p>{kind}</p>
             <h2>{number}</h2>
@@ -259,7 +264,10 @@ export function PdfDocument({
           </section>
         ) : null}
 
-        {issuance && kind === "Devis" && <section className="pdf-notes"><h3>Accord du client</h3><p>Date et signature précédées de « Bon pour accord »</p><div style={{minHeight: "72px"}}/></section>}
+        {issuance && (kind === "Devis" || signature) && <section className={`pdf-notes pdf-signature ${kind==="Devis"?"pdf-signature-grid":""}`}>
+          <div><h3>Signature / cachet de l’entreprise</h3>{signature?<Image unoptimized loading="eager" src={signature} alt="Signature ou cachet de l’entreprise" width={600} height={600} className="pdf-company-signature"/>:<div className="pdf-signature-space"/>}</div>
+          {kind==="Devis" && <div><h3>Accord du client</h3><p>Date et signature précédées de « Bon pour accord »</p><div className="pdf-signature-space"/></div>}
+        </section>}
         {!issuance && <footer className="pdf-document-footer">
           <p>
             Document préparatoire généré avec les seules informations

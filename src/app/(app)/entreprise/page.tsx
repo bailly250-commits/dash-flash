@@ -1,3 +1,4 @@
+import { CompanyLogoForm } from "@/components/company-logo-form";
 import { CompanyForm } from "@/components/company-form";
 import { PageHeader, Surface } from "@/components/ui";
 import { getMissingCompanyDetails } from "@/lib/company-details";
@@ -10,7 +11,7 @@ export default async function CompanyPage() {
   const { data: company, error } = await workspace.supabase
     .from("companies")
     .select(
-      "name, address, postal_code, city, phone, email, siret, vat_number, legal_information",
+      "name, address, postal_code, city, phone, email, siret, vat_number, legal_information, logo_data_url, signature_data_url",
     )
     .eq("id", workspace.companyId)
     .maybeSingle();
@@ -41,6 +42,12 @@ export default async function CompanyPage() {
             Vérifiez également les mentions obligatoires propres à votre activité avant émission.
           </p>
         )}
+      </Surface>
+      <Surface className="mb-5">
+        <CompanyLogoForm savedLogo={company.logo_data_url}/>
+      </Surface>
+      <Surface className="mb-5">
+        <CompanyLogoForm kind="signature" savedLogo={company.signature_data_url}/>
       </Surface>
       <Surface>
         <CompanyForm company={company} />

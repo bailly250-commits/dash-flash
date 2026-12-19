@@ -81,7 +81,7 @@ Si la branche principale du dépôt porte un autre nom, remplacer `main` par son
 
 ## 6. Contrôles fonctionnels après déploiement
 
-- Créer un compte artisan de test, confirmer son e-mail, se connecter et se déconnecter.
+- Créer un compte professionnel de test, confirmer son e-mail, se connecter et se déconnecter.
 - Créer deux comptes d'entreprise distincts et vérifier que chacun ne voit aucune donnée de l'autre.
 - Tester création / modification / suppression d'un client sans historique associé.
 - Créer un devis avec plusieurs lignes, le modifier, changer son statut, afficher puis imprimer le PDF.
