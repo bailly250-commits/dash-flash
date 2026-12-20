@@ -12,7 +12,8 @@ mod.filename = filename;
 mod.paths = Module._nodeModulePaths(new URL("..", import.meta.url).pathname);
 const env = await import("../src/lib/supabase/env.ts");
 const defaultRequire = mod.require.bind(mod);
-mod.require = name => name === "@/lib/supabase/env" ? env : defaultRequire(name);
+const stripeMode = await import("../src/lib/stripe-mode.ts");
+mod.require = name => name === "@/lib/supabase/env" ? env : name === "@/lib/stripe-mode" ? stripeMode : defaultRequire(name);
 mod._compile(ts.transpileModule(readFileSync(filename,"utf8"), {
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
 }).outputText,filename);
@@ -39,7 +40,7 @@ test("signed Stripe events: cancellation, late invoice, recovery, renewal, mode 
     const method = init.method ?? "GET";
     const body = init.body ? JSON.parse(init.body) : {};
     if(url.hostname==="api.stripe.com") { stripeReads++; return json(sub); }
-    assert.equal(url.hostname,"jtxjrsxtwkwfsigcdhft.supabase.co","only isolated test project, entirely mocked");
+    assert.equal(url.hostname,process.env.VERCEL_ENV === "production" ? "local-test.supabase.co" : "jtxjrsxtwkwfsigcdhft.supabase.co","all network calls mocked");
     if(url.pathname.endsWith("/stripe_webhook_events")){
       const id=url.searchParams.get("id")?.slice(3);
       if(method==="GET") return json(logs.has(id)?[logs.get(id)]:[]);
@@ -131,10 +132,30 @@ test("signed Stripe events: cancellation, late invoice, recovery, renewal, mode 
     result=await send(event("invoice.payment_succeeded",{object:"invoice",subscription:"sub_test",metadata:{company_id:company}}));
     assert.equal(result.status,200); assert.equal(result.body.ignored,true); assert.equal(row.stripe_subscription_id,"sub_new");
     sub=current; const reads=stripeReads;
+    process.env.VERCEL_ENV="production";
+    result=await send(event("customer.subscription.updated",sub));
+    assert.equal(result.status,503); assert.equal(stripeReads,reads);
+    process.env.VERCEL_ENV="preview";
+    process.env.STRIPE_SECRET_KEY="sk_live_fake_local_test";
+    result=await send(event("customer.subscription.updated",sub,true));
+    assert.equal(result.status,503); assert.equal(stripeReads,reads);
+    process.env.STRIPE_SECRET_KEY="rk_live_fake_local_test";
+    result=await send(event("customer.subscription.updated",sub,true));
+    assert.equal(result.status,503); assert.equal(stripeReads,reads);
+    process.env.VERCEL_ENV="production";
+    result=await send(event("customer.subscription.updated",sub,false));
+    assert.equal(result.status,400); assert.equal(stripeReads,reads);
+    sub={...sub,livemode:true};
+    result=await send(event("customer.subscription.updated",sub,true));
+    assert.equal(result.status,200); assert.equal(stripeReads,reads+1);
+    sub={...sub,livemode:false};
+    process.env.VERCEL_ENV="preview";
+    process.env.STRIPE_SECRET_KEY="rk_test_fake_local_test";
+
     result=await send(event("customer.subscription.updated",sub,true)); assert.equal(result.status,400);
     result=await send(event("customer.subscription.updated",sub),true); assert.equal(result.status,400);
     result=await send(event("invoice.payment_succeeded",{object:"invoice",customer:"cus_test"})); assert.equal(result.body.ignored,true);
-    assert.equal(stripeReads,reads);
+    assert.equal(stripeReads,reads+1);
     sub={...sub,items:{data:[{price:{id:"price_wrong"},current_period_end:1801333349}]}};
     result=await send(event("customer.subscription.updated",sub)); assert.equal(result.status,200); assert.equal(row.status,"incomplete");
   } finally { globalThis.fetch=previousFetch; for(const k of keys){if(previous[k]===undefined)delete process.env[k]; else process.env[k]=previous[k];} }

@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { getSupabaseServiceEnvironment } from "@/lib/supabase/env";
+import { isStripeKeyForEnvironment } from "@/lib/stripe-mode";
 
 type StripeObject = {
   id?: string;
@@ -139,9 +140,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const isLive = stripeSecret.startsWith("sk_live_");
-  if (process.env.VERCEL_ENV === "preview" && !stripeSecret.startsWith("sk_test_")) {
-    return NextResponse.json({ error: "Clé Stripe test requise" }, { status: 503 });
+  const isLive = process.env.VERCEL_ENV === "production";
+  if (!isStripeKeyForEnvironment(stripeSecret, process.env.VERCEL_ENV)) {
+    return NextResponse.json({ error: "Clé Stripe incompatible avec l’environnement" }, { status: 503 });
   }
   if (typeof event.livemode !== "boolean" || event.livemode !== isLive) {
     return NextResponse.json({ error: "Mode Stripe incompatible" }, { status: 400 });

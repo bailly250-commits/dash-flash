@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getBillingWorkspaceForAction } from "@/lib/supabase/workspace";
+import { isExpectedStripePrice, isStripeKeyForEnvironment } from "@/lib/stripe-mode";
 
 type StripeResult = {
   url?: string;
@@ -75,7 +76,6 @@ async function createStripeSession(
         type: result.error?.type,
         code: result.error?.code,
         param: result.error?.param,
-        message: result.error?.message,
         requestId: response.headers.get("request-id"),
       });
 
@@ -113,16 +113,8 @@ export async function startCheckoutAction() {
     redirect("/abonnement?erreur=configuration");
   }
 
-  if (!secret.startsWith("sk_") || !price.startsWith("price_")) {
+  if (!isStripeKeyForEnvironment(secret, process.env.VERCEL_ENV) || !price.startsWith("price_")) {
     console.error("DASH_FLASH_STRIPE_INVALID_CONFIGURATION");
-
-    redirect("/abonnement?erreur=configuration");
-  }
-
-  const isPreview = process.env.VERCEL_ENV === "preview";
-
-  if (isPreview && !secret.startsWith("sk_test_")) {
-    console.error("DASH_FLASH_STRIPE_TEST_KEY_REQUIRED");
 
     redirect("/abonnement?erreur=configuration");
   }
@@ -168,6 +160,24 @@ export async function startCheckoutAction() {
   const baseUrl = await getBillingBaseUrl();
 
   if (!baseUrl) {
+    redirect("/abonnement?erreur=configuration");
+  }
+
+  // A misconfigured live price must never create a checkout for the wrong amount.
+  let priceValid = false;
+  try {
+    const response = await fetch(
+      `https://api.stripe.com/v1/prices/${encodeURIComponent(price)}`,
+      { headers: { Authorization: `Bearer ${secret}` }, cache: "no-store" }
+    );
+    priceValid = response.ok && isExpectedStripePrice(
+      await response.json(), price, process.env.VERCEL_ENV
+    );
+  } catch {
+    // A transient API failure must not bypass price validation.
+  }
+  if (!priceValid) {
+    console.error("DASH_FLASH_STRIPE_PRICE_VALIDATION_FAILED");
     redirect("/abonnement?erreur=configuration");
   }
 
@@ -230,14 +240,7 @@ export async function openBillingPortalAction() {
 
   const secret = process.env.STRIPE_SECRET_KEY?.trim();
 
-  if (!secret || !secret.startsWith("sk_")) {
-    redirect("/abonnement?erreur=configuration");
-  }
-
-  if (
-    process.env.VERCEL_ENV === "preview" &&
-    !secret.startsWith("sk_test_")
-  ) {
+  if (!secret || !isStripeKeyForEnvironment(secret, process.env.VERCEL_ENV)) {
     redirect("/abonnement?erreur=configuration");
   }
 
