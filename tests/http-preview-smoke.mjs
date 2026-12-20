@@ -28,6 +28,23 @@ const mock=createServer((req,res)=>{
   const url=new URL(req.url,"http://localhost");
   const path=url.pathname;
   res.setHeader("Content-Type","application/json");
+  if(path==="/rest/v1/rpc/save_document_with_lines" && req.method==="POST"){
+    let body="";req.on("data",chunk=>body+=chunk);req.on("end",()=>{
+      const payload=JSON.parse(body);
+      if(!["invoice","quote"].includes(payload.p_kind)||payload.p_document.id!==id||!payload.p_lines?.length){
+        res.statusCode=400;res.end(JSON.stringify({code:"P0001",message:"Unexpected test payload"}));return;
+      }
+      fixtures.document_lines=payload.p_lines.map((line,i)=>({...base,quote_id:id,invoice_id:id,...line,position:i}));
+      const doc=fixtures[payload.p_kind==="invoice"?"invoices":"quotes"][0];
+      doc.amount_ht_cents=payload.p_lines.reduce((sum,l)=>sum+Math.round(Number(l.quantity)*l.unit_price_ht_cents),0);
+      doc.vat_amount_cents=payload.p_lines.reduce((sum,l)=>sum+Math.round(Number(l.quantity)*l.unit_price_ht_cents*l.vat_rate_basis_points/10000),0);
+      doc.total_amount_cents=doc.amount_ht_cents+doc.vat_amount_cents;
+      res.end(JSON.stringify(id));
+    });return;
+  }
+  if(process.env.TEST_TVA_BROWSER==="1" && path==="/rest/v1/rpc/issue_document"){
+    res.statusCode=400;res.end(JSON.stringify({code:"P0001",message:"Erreur de test simulée : vérifier les mentions"}));return;
+  }
   if(path==="/rest/v1/rpc/professional_signup_ready"){res.end(JSON.stringify(ready));return;}
   const table=path.split("/").at(-1);
   let values=path==="/auth/v1/user"?{...user,id:actualUserId,email_confirmed_at:confirmed?user.email_confirmed_at:null}:table==="profiles"?[{id:user.id,company_id:company}]:table==="billing_subscriptions"?[billing()]:table==="billing_settings"?[{trial_days:14}]:(fixtures[table]??[]);
@@ -128,6 +145,56 @@ try{
     assert.doesNotMatch(r.text,/Application error: a server-side exception/,path);
   }
   console.log("20 routes métier : affichage avec essai actif et données fictives");
+  const addressPost=async(auth,q)=>fetch("http://127.0.0.1:3985/api/adresses",{method:"POST",headers:{"Content-Type":"application/json",...(auth?{Cookie:cookie}:{})},body:JSON.stringify({q}),redirect:"manual"});
+  assert.equal((await addressPost(false,"test")).status,401);
+  status="canceled";assert.equal((await addressPost(true,"test")).status,403);
+  status="trialing";const emptyAddress=await addressPost(true,"a");
+  assert.equal(emptyAddress.status,200);assert.deepEqual(await emptyAddress.json(),{suggestions:[]});
+  assert.match(emptyAddress.headers.get("cache-control"),/no-store/);
+  if(process.env.TEST_LIVE_ADDRESS==="1"){
+    const response=await addressPost(true,"10 rue Royale Annecy");
+    assert.equal(response.status,200);const payload=await response.json();
+    assert.ok(payload.suggestions.some(item=>item.postalCode==="74000"&&item.city==="Annecy"),"actual public IGN API");
+    console.log("API IGN réelle : recherche publique Annecy réussie via route authentifiée.");
+  }
+
+  for(const path of ["/clients/nouveau","/agenda/nouveau","/chantiers/nouveau","/entreprise"]){
+    const r=await get(path);assert.match(r.text,/Suggestions IGN/,path);
+  }
+  for(const [path,kind] of [["devis","quote"],["factures","invoice"]]){
+    fixtures.document_issuances=[{id,issued_at:"2026-12-19T23:10:00Z",snapshot:{version:1,kind,number:"DF-TEST",issue_date:"2026-12-20",company:fixtures.companies[0],client:fixtures.clients[0],details:{tax_regime:"franchise",buyer_type:"individual",operation:"services",performance_address:"1 rue Test",payment_terms:"Virement",valid_until:"2027-01-03",performance_date:"2026-12-20"},lines:[{...fixtures.document_lines[0],unit:"pièce"}],amount_ht_cents:10000,vat_amount_cents:0,total_amount_cents:10000,notes:null,due_date:"2027-01-03"}}];
+    const r=await get("/pdf/"+path+"/"+id);assert.equal(r.status,200);assert.match(r.text,/20 déc\. 2026[^<]*00:10/,path);assert.doesNotMatch(r.text,/Application error: a server-side exception/);
+  }
+  delete fixtures.document_issuances;
+  // Submit actual server-rendered forms (native, without client JS) through Next's server actions.
+  // The fake RPC stores the submitted lines so a second page load proves persisted VAT.
+  const unescapeHtml=value=>value.replaceAll("&quot;",'"').replaceAll("&#x27;","'").replaceAll("&amp;","&").replaceAll("&lt;","<").replaceAll("&gt;",">");
+  for(const [path,kind,ref] of [["argent","invoice","invoice_number"],["devis","quote","quote_number"]]){
+    fixtures.document_lines[0].vat_rate_basis_points=2000;
+    const doc=fixtures[kind==="invoice"?"invoices":"quotes"][0];doc.vat_amount_cents=2000;doc.total_amount_cents=12000;
+    const page=await get("/"+path+"/"+id);
+    const form=[...page.text.matchAll(/<form\b[^>]*>[\s\S]*?<\/form>/g)].map(m=>m[0]).find(f=>f.includes('name="'+ref+'"'));
+    assert.ok(form,"native draft form "+path);
+    const data=new FormData();
+    for(const input of form.matchAll(/<input\b[^>]*>/g)){
+      const name=input[0].match(/\bname="([^"]+)"/)?.[1];
+      if(!name)continue;
+      const val=input[0].match(/\bvalue="([^"]*)"/)?.[1]??"";
+      data.set(unescapeHtml(name),unescapeHtml(val));
+    }
+    data.set("client_id",id);data.set("status","draft");data.set("notes","");data.set("line_vat_rate_0","0");
+    const result=await fetch("http://127.0.0.1:3985/"+path+"/"+id,{method:"POST",headers:{Cookie:cookie,Origin:"http://127.0.0.1:3985"},body:data,redirect:"manual"});
+    assert.equal(result.status,303,path+" native server action");
+    assert.match(result.headers.get("location")??"",/enregistre=1/,path);
+    assert.equal(fixtures.document_lines[0].vat_rate_basis_points,0,path+" stored VAT");
+    assert.equal(doc.vat_amount_cents,0,path+" recalculated amount");
+    const saved=await get("/"+path+"/"+id+"?enregistre=1");
+    assert.match(saved.text,/Dernier enregistrement réussi/,path);
+    assert.match(saved.text,/name="line_vat_rate_0" value="0"/,path);
+  }
+  console.log("Devis et facture : enregistrement réel des brouillons via actions Next.js, taux et montants 0 % relus en base fictive.");
+
+  console.log("API adresse protégée et suggestions sur 4 formulaires ; date/heure Paris des deux PDF définitifs.");
   status="active";
   const active=await get("/clients/nouveau");
   assert.equal(active.status,200);assert.match(active.cacheControl,/no-store/);assert.match(active.text,/Nouveau client/);assert.doesNotMatch(active.location,/abonnement/);
@@ -146,6 +213,14 @@ try{
   fixtures.companies[0].name=previousName;
   confirmed=false;
   console.log("Réactivation : formulaire de création client OK ; compte non confirmé refusé");
+  if (process.env.TEST_TVA_BROWSER==="1") {
+    confirmed=true;
+    fixtures.document_lines[0].vat_rate_basis_points=2000;
+    for(const doc of [fixtures.invoices[0],fixtures.quotes[0]]){doc.vat_amount_cents=2000;doc.total_amount_cents=12000;}
+    const child=spawn("python3",["tests/document-tax-browser.py"],{env:{...process.env,TEST_COOKIE:cookie.split("=")[1],TEST_ID:id},stdio:"inherit"});
+    const result=await new Promise((resolve,reject)=>{child.on("exit",resolve);child.on("error",reject);});
+    assert.equal(result,0,"browser VAT workflow");
+  }
   if (process.env.PLAYWRIGHT_MODULE) {
     confirmed=true;
     const {chromium}=await import(process.env.PLAYWRIGHT_MODULE);

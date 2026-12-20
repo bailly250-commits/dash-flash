@@ -77,7 +77,7 @@ export async function saveQuoteAction(
   }
   revalidatePath("/devis");
   revalidatePath("/");
-  redirect(`/devis/${data}`);
+  redirect(`/devis/${data}?enregistre=1#brouillon`);
 }
 
 export async function deleteQuoteAction(formData: FormData) {

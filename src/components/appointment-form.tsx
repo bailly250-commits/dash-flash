@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { AddressField } from "./address-field";
 import { saveAppointmentAction } from "@/app/actions/appointments";
 import {
   FormError,
@@ -66,12 +67,11 @@ export function AppointmentForm({
           defaultValue={appointment?.appointment_time?.slice(0, 5) ?? ""}
         />
       </div>
-      <TextField
+      <AddressField
         label="Adresse du rendez-vous"
         name="address"
         maxLength={1000}
         defaultValue={appointment?.address ?? ""}
-        autoComplete="street-address"
       />
       <TextAreaField
         label="Notes"

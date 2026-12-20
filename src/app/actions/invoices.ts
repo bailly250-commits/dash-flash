@@ -72,7 +72,7 @@ export async function saveInvoiceAction(
   }
   revalidatePath("/argent");
   revalidatePath("/");
-  redirect(`/argent/${data}`);
+  redirect(`/argent/${data}?enregistre=1#brouillon`);
 }
 
 export async function deleteInvoiceAction(formData: FormData) {

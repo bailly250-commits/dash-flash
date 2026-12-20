@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { AddressField } from "./address-field";
 import { saveClientAction } from "@/app/actions/clients";
 import { FormError, SubmitButton, TextAreaField, TextField } from "./form-ui";
 
@@ -42,11 +43,11 @@ export function ClientForm({ client }: { client?: ClientFormValues }) {
           autoComplete="tel"
         />
       </div>
-      <TextField
+      <AddressField
         label="Adresse"
         name="address"
+        maxLength={1000}
         defaultValue={client?.address ?? ""}
-        autoComplete="street-address"
       />
       <TextAreaField
         label="Notes"

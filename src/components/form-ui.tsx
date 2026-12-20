@@ -115,12 +115,12 @@ export function FormError({ message }: { message?: string }) {
   );
 }
 
-export function SubmitButton({ children }: { children: ReactNode }) {
+export function SubmitButton({ children, disabled = false }: { children: ReactNode; disabled?: boolean }) {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
-      disabled={pending}
+      disabled={pending || disabled}
       className="min-h-12 rounded-xl bg-blue-800 px-5 font-semibold text-white transition hover:bg-blue-900 disabled:cursor-wait disabled:opacity-60"
     >
       {pending ? "Enregistrement…" : children}

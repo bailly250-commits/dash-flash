@@ -14,7 +14,7 @@ export async function DocumentIssuanceSection({supabase,companyId,clientId,kind,
   lines:DocumentLineRow[]; today:string;
 }) {
   const [company,client]=await Promise.all([
-    supabase.from("companies").select("name,address,postal_code,city,siret,signature_data_url").eq("id",companyId).maybeSingle(),
+    supabase.from("companies").select("name,address,postal_code,city,siret,vat_number,signature_data_url").eq("id",companyId).maybeSingle(),
     supabase.from("clients").select("name,address").eq("company_id",companyId).eq("id",clientId).maybeSingle(),
   ]);
   if (company.error || client.error) return <p role="alert" className="text-sm text-red-800">Impossible de vérifier les coordonnées. Réessayez avant de remplir le formulaire.</p>;
@@ -27,5 +27,5 @@ export async function DocumentIssuanceSection({supabase,companyId,clientId,kind,
     {missingClient && <p>Nom et adresse du client. <Link href={`/clients/${clientId}`} className="font-semibold underline">Compléter le client</Link></p>}
     <p>Votre devis ou facture reste enregistré en brouillon.</p>
   </div>;
-  return <DocumentIssuanceForm key={id} kind={kind} id={id} lines={lines} today={today} hasCompanySignature={isCompanyLogo(c?.signature_data_url)}/>;
+  return <DocumentIssuanceForm key={id} kind={kind} id={id} lines={lines} today={today} companyVatNumber={c?.vat_number ?? null} hasCompanySignature={isCompanyLogo(c?.signature_data_url)}/>;
 }

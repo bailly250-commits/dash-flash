@@ -23,13 +23,13 @@ export default async function QuotePdfPage({
   const [{ id }, workspace] = await Promise.all([params, getWorkspace()]);
   if (workspace.status !== "ready") return null;
   const { data: finalDocument, error: finalError } = await workspace.supabase.from("document_issuances")
-    .select("snapshot").eq("company_id",workspace.companyId).eq("quote_id",id).maybeSingle();
+    .select("snapshot,issued_at").eq("company_id",workspace.companyId).eq("quote_id",id).maybeSingle();
   if (finalError) throw new Error("Impossible de vérifier l’émission du document.");
   if (finalDocument) {
     const issued = readIssuance(finalDocument.snapshot,"quote");
     return <PdfDocument kind="Devis" number={issued.number} status="Définitif"
       company={issued.company} client={issued.client} issuance={issued.details} lines={issued.lines}
-      dates={[{label:"Établi le",value:issued.issue_date},{label:"Valable jusqu’au",value:issued.details.valid_until}]}
+      dates={[{label:"Établi le",value:finalDocument.issued_at,withTime:true},{label:"Valable jusqu’au",value:issued.details.valid_until}]}
       amountHtCents={issued.amount_ht_cents} vatAmountCents={issued.vat_amount_cents} totalAmountCents={issued.total_amount_cents}
       notes={issued.notes} warnings={[]} backHref={`/devis/${id}`}/>;
   }
@@ -91,7 +91,7 @@ export default async function QuotePdfPage({
       company={company}
       client={client}
       dates={[
-        { label: "Établi le", value: quote.created_at },
+        { label: "Créé le", value: quote.created_at, withTime: true },
         { label: "Envoyé le", value: quote.sent_at },
       ]}
       amountHtCents={quote.amount_ht_cents}

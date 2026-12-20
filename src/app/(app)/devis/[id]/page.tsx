@@ -5,7 +5,7 @@ import { DocumentIssuanceSection } from "@/components/document-issuance-section"
 import { DeleteButton } from "@/components/delete-button";
 import { QuoteForm } from "@/components/quote-form";
 import { PageHeader, StatusBadge, Surface } from "@/components/ui";
-import { formatDate, formatMoney, todayInParis } from "@/lib/format";
+import { formatDate, formatDocumentDateTime, formatMoney, todayInParis } from "@/lib/format";
 import { getWorkspace } from "@/lib/supabase/workspace";
 
 const statusNames = {
@@ -20,7 +20,7 @@ export default async function QuoteDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ erreur?: string }>;
+  searchParams: Promise<{ erreur?: string; enregistre?: string }>;
 }) {
   const [[{ id }, query], workspace] = await Promise.all([
     Promise.all([params, searchParams]),
@@ -28,7 +28,7 @@ export default async function QuoteDetailPage({
   ]);
   if (workspace.status !== "ready") return null;
   const {data:issuance,error:issuanceError} = await workspace.supabase.from("document_issuances")
-    .select("id").eq("company_id",workspace.companyId).eq("quote_id",id).maybeSingle();
+    .select("id,issued_at").eq("company_id",workspace.companyId).eq("quote_id",id).maybeSingle();
   if (issuanceError) throw new Error("Impossible de vérifier l’émission du document.");
 
   const [
@@ -70,8 +70,9 @@ export default async function QuoteDetailPage({
       <PageHeader
         eyebrow={quote.quote_number}
         title="Détail du devis"
-        description={`Créé le ${formatDate(quote.created_at)}`}
+        description={issuance ? `Établi le ${formatDocumentDateTime(issuance.issued_at)}` : `Créé le ${formatDocumentDateTime(quote.created_at)}`}
       />
+      {query.enregistre === "1" && <p role="status" className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">Dernier enregistrement réussi. Vous pouvez vérifier les taux enregistrés avant de finaliser.</p>}
       {query.erreur ? (
         <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">
           Impossible de supprimer ce devis. Réessayez.
@@ -101,7 +102,7 @@ export default async function QuoteDetailPage({
       <div className="grid gap-4 lg:grid-cols-[1.4fr_0.8fr]">
         <Surface>
           {issuance ? <><h2 className="font-bold text-slate-950">Devis définitif — verrouillé</h2><p className="mt-3 text-sm text-slate-600">Les coordonnées, tarifs et mentions sont figés. Vous pouvez encore mettre à jour le suivi. Créez un nouveau devis si nécessaire.</p></> : <>
-            <h2 className="mb-5 font-bold text-slate-950">Modifier le devis</h2>
+            <h2 id="brouillon" className="scroll-mt-24 mb-5 font-bold text-slate-950">Modifier le devis</h2>
             <QuoteForm clients={clients} quote={quote} initialLines={initialLines} />
             {quote.status === "draft" ? <div className="mt-6 border-t pt-5"><h2 className="mb-3 font-bold">Établir le devis définitif</h2><p className="mb-3 text-sm text-slate-600">Enregistrez le brouillon avant de le finaliser.</p><DocumentIssuanceSection supabase={workspace.supabase} companyId={workspace.companyId} clientId={quote.client_id} kind="quote" id={quote.id} lines={initialLines} today={todayInParis()}/></div> : <p className="mt-4 text-sm text-slate-600">Ce devis est suivi comme document historique ou non finalisé. L’émission définitive est réservée aux brouillons.</p>}
           </>}

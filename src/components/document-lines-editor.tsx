@@ -97,6 +97,11 @@ export function DocumentLinesEditor({
         <h2 id="document-lines-title" className="font-bold text-slate-950">
           Détail des prestations
         </h2>
+        <p className="mt-1 text-sm text-slate-600">Si votre entreprise relève de la franchise en base de TVA, utilisez le bouton ci-dessous. Enregistrez ensuite le brouillon pour appliquer les taux.</p>
+        <button type="button" className="mt-2 min-h-11 rounded-xl border border-blue-800 px-3 text-sm font-semibold text-blue-800"
+          onClick={() => { setLines(current => current.map(line => ({ ...line, vatRate: "0" }))); setManaged(true); }}>
+          TVA non applicable : mettre toutes les lignes à 0 %
+        </button>
         {legacyTotals && !managed ? (
           <p className="mt-1 text-sm text-slate-600">
             Ce document existant n’a pas de lignes détaillées. Vous pouvez conserver ses montants ou ajouter des lignes.

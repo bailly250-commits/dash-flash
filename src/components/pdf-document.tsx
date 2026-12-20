@@ -3,7 +3,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import Image from "next/image";
 import { isCompanyLogo } from "@/lib/company-logo";
 import { PrintDocumentButton } from "@/components/print-document-button";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatDocumentDateTime, formatMoney } from "@/lib/format";
 import { calculateLineTotals, formatScaledDecimal } from "@/lib/document-lines";
 import type { IssuanceDetails } from "@/lib/document-issuance";
 import type { DocumentLineRow } from "@/lib/queries";
@@ -31,7 +31,7 @@ type PdfDocumentProps = {
     phone: string | null;
     address: string | null;
   };
-  dates: { label: string; value: string | null }[];
+  dates: { label: string; value: string | null; withTime?: boolean }[];
   amountHtCents: number;
   vatAmountCents: number;
   totalAmountCents: number;
@@ -138,10 +138,10 @@ export function PdfDocument({
         </section>
 
         <section className="pdf-dates" aria-label="Dates du document">
-          {dates.map(({ label, value }) => (
+          {dates.map(({ label, value, withTime }) => (
             <div key={label}>
               <span>{label}</span>
-              <strong>{formatDate(value)}</strong>
+              <strong>{withTime ? formatDocumentDateTime(value) : formatDate(value)}</strong>
             </div>
           ))}
         </section>

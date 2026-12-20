@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { AddressField } from "./address-field";
 import { needsCompanyName } from "@/lib/company-details";
 import { saveCompanyAction } from "@/app/actions/company";
 import { FormError, SubmitButton, TextAreaField, TextField } from "./form-ui";
@@ -19,6 +20,8 @@ type CompanyFormValues = {
 
 export function CompanyForm({ company }: { company: CompanyFormValues }) {
   const [state, action] = useActionState(saveCompanyAction, {});
+  const [postalCode,setPostalCode]=useState(company.postal_code??"");
+  const [city,setCity]=useState(company.city??"");
 
   return (
     <form action={action} className="space-y-5">
@@ -31,26 +34,29 @@ export function CompanyForm({ company }: { company: CompanyFormValues }) {
         defaultValue={needsCompanyName(company.name) ? "" : company.name}
         autoComplete="organization"
       />
-      <TextField
+      <AddressField
+        streetOnly
+        onSelect={item=>{setPostalCode(item.postalCode);setCity(item.city);}}
         label="Adresse professionnelle"
         name="address"
         maxLength={300}
         defaultValue={company.address ?? ""}
-        autoComplete="street-address"
       />
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField
           label="Code postal"
           name="postal_code"
           maxLength={20}
-          defaultValue={company.postal_code ?? ""}
+          value={postalCode}
+          onChange={event=>setPostalCode(event.target.value)}
           autoComplete="postal-code"
         />
         <TextField
           label="Ville"
           name="city"
           maxLength={120}
-          defaultValue={company.city ?? ""}
+          value={city}
+          onChange={event=>setCity(event.target.value)}
           autoComplete="address-level2"
         />
       </div>

@@ -22,13 +22,13 @@ export default async function InvoicePdfPage({
   const [{ id }, workspace] = await Promise.all([params, getWorkspace()]);
   if (workspace.status !== "ready") return null;
   const { data: finalDocument, error: finalError } = await workspace.supabase.from("document_issuances")
-    .select("snapshot").eq("company_id",workspace.companyId).eq("invoice_id",id).maybeSingle();
+    .select("snapshot,issued_at").eq("company_id",workspace.companyId).eq("invoice_id",id).maybeSingle();
   if (finalError) throw new Error("Impossible de vérifier l’émission du document.");
   if (finalDocument) {
     const issued = readIssuance(finalDocument.snapshot,"invoice");
     return <PdfDocument kind="Facture" number={issued.number} status="Définitif"
       company={issued.company} client={issued.client} issuance={issued.details} lines={issued.lines}
-      dates={[{label:"Émise le",value:issued.issue_date},{label:"Date de livraison / prestation",value:issued.details.performance_date},{label:"Échéance",value:issued.due_date}]}
+      dates={[{label:"Émise le",value:finalDocument.issued_at,withTime:true},{label:"Date de livraison / prestation",value:issued.details.performance_date},{label:"Échéance",value:issued.due_date}]}
       amountHtCents={issued.amount_ht_cents} vatAmountCents={issued.vat_amount_cents} totalAmountCents={issued.total_amount_cents}
       notes={issued.notes} warnings={[]} backHref={`/argent/${id}`}/>;
   }
@@ -43,7 +43,7 @@ export default async function InvoicePdfPage({
       workspace.supabase
         .from("invoices")
         .select(
-          "id, invoice_number, client_id, amount_ht_cents, vat_amount_cents, total_amount_cents, invoice_date, due_date, status, notes",
+          "id, invoice_number, client_id, amount_ht_cents, vat_amount_cents, total_amount_cents, invoice_date, due_date, status, notes, created_at",
         )
         .eq("company_id", workspace.companyId)
         .eq("id", id)
@@ -105,7 +105,8 @@ export default async function InvoicePdfPage({
       company={company}
       client={client}
       dates={[
-        { label: "Émise le", value: invoice.invoice_date },
+        { label: "Créée le", value: invoice.created_at, withTime: true },
+        { label: invoice.status === "draft" ? "Date prévue" : "Date de facture", value: invoice.invoice_date },
         { label: "Échéance", value: invoice.due_date },
       ]}
       amountHtCents={invoice.amount_ht_cents}

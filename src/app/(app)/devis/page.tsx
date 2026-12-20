@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { EmptyState, PageHeader, StatusBadge, Surface } from "@/components/ui";
-import { formatDate, formatMoney, todayInParis } from "@/lib/format";
+import { formatDate, formatDocumentDateTime, formatMoney, todayInParis } from "@/lib/format";
 import { getClientNames } from "@/lib/queries";
 import { getWorkspace } from "@/lib/supabase/workspace";
 
@@ -99,7 +99,7 @@ export default async function QuotesPage({ searchParams }: QuotesPageProps) {
                           ? `Relance depuis le ${formatDate(quote.follow_up_date)}`
                           : quote.sent_at
                             ? `Envoyé le ${formatDate(quote.sent_at)}`
-                            : `Créé le ${formatDate(quote.created_at)}`}
+                            : `Créé le ${formatDocumentDateTime(quote.created_at)}`}
                       </p>
                     </div>
                     <p className="shrink-0 text-lg font-bold tabular-nums text-slate-950">

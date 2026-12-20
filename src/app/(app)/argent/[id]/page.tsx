@@ -6,7 +6,7 @@ import { DeleteButton } from "@/components/delete-button";
 import { InvoiceForm } from "@/components/invoice-form";
 import { PaymentForm } from "@/components/payment-form";
 import { PageHeader, StatusBadge, Surface } from "@/components/ui";
-import { formatDate, formatMoney, todayInParis } from "@/lib/format";
+import { formatDate, formatDocumentDateTime, formatMoney, todayInParis } from "@/lib/format";
 import { getClientNames, invoiceCategory } from "@/lib/queries";
 import { getWorkspace } from "@/lib/supabase/workspace";
 
@@ -24,7 +24,7 @@ export default async function InvoiceDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ erreur?: string }>;
+  searchParams: Promise<{ erreur?: string; enregistre?: string }>;
 }) {
   const [[{ id }, query], workspace] = await Promise.all([
     Promise.all([params, searchParams]),
@@ -32,7 +32,7 @@ export default async function InvoiceDetailPage({
   ]);
   if (workspace.status !== "ready") return null;
   const {data:issuance,error:issuanceError} = await workspace.supabase.from("document_issuances")
-    .select("id").eq("company_id",workspace.companyId).eq("invoice_id",id).maybeSingle();
+    .select("id,issued_at").eq("company_id",workspace.companyId).eq("invoice_id",id).maybeSingle();
   if (issuanceError) throw new Error("Impossible de vérifier l’émission du document.");
 
   const [
@@ -83,8 +83,9 @@ export default async function InvoiceDetailPage({
       <PageHeader
         eyebrow={invoice.invoice_number}
         title="Détail de la facture"
-        description={`Client · ${clientNames.get(invoice.client_id) ?? "Client"}`}
+        description={`Client · ${clientNames.get(invoice.client_id) ?? "Client"} · ${issuance ? "Émise le " + formatDocumentDateTime(issuance.issued_at) : "Créée le " + formatDocumentDateTime(invoice.created_at)}`}
       />
+      {query.enregistre === "1" && <p role="status" className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">Dernier enregistrement réussi. Vous pouvez vérifier les taux enregistrés avant de finaliser.</p>}
       {query.erreur ? (
         <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">
           {query.erreur === "reglements"
@@ -119,7 +120,7 @@ export default async function InvoiceDetailPage({
       <div className="grid gap-4 lg:grid-cols-[1.4fr_0.8fr]">
         <Surface>
           {invoice.status === "draft" && !issuance ? <>
-            <h2 className="mb-5 font-bold text-slate-950">Modifier le brouillon</h2>
+            <h2 id="brouillon" className="scroll-mt-24 mb-5 font-bold text-slate-950">Modifier le brouillon</h2>
             <InvoiceForm clients={clients} invoice={invoice} initialLines={initialLines} today={todayInParis()} />
             <div className="mt-6 border-t pt-5"><h2 className="mb-3 font-bold">Émission définitive</h2><p className="mb-3 text-sm text-slate-600">Enregistrez le brouillon avant d’émettre. Le numéro de facture sera attribué automatiquement.</p><DocumentIssuanceSection supabase={workspace.supabase} companyId={workspace.companyId} clientId={invoice.client_id} kind="invoice" id={invoice.id} lines={initialLines} today={todayInParis()}/></div>
           </> : <><h2 className="font-bold text-slate-950">{issuance ? "Facture définitive — verrouillée" : "Facture historique — conservée"}</h2><p className="mt-3 text-sm text-slate-600">{issuance ? "Les données de la facture sont figées. En cas d’erreur, une correction comptable est nécessaire ; la gestion des avoirs n’est pas encore intégrée." : "Les données historiques ne sont pas requalifiées en facture définitive. L’aperçu reste disponible sans modifier les écritures existantes."}</p></>}
