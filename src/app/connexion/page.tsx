@@ -7,7 +7,7 @@ import { SignInForm, SignUpForm } from "@/components/auth-forms";
 export const instant = false;
 
 type ConnectionPageProps = {
-  searchParams: Promise<{ erreur?: string; inscription?: string }>;
+  searchParams: Promise<{ erreur?: string; inscription?: string; motdepasse?: string }>;
 };
 
 const errorMessages: Record<string, string> = {
@@ -60,9 +60,17 @@ export default async function ConnectionPage({
                 Compte créé. Consultez votre e-mail pour confirmer l’adresse, puis connectez-vous.
               </p>
             ) : null}
+            {params.motdepasse === "modifie" && (
+              <p role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">
+                Mot de passe modifié. Connectez-vous avec votre nouveau mot de passe.
+              </p>
+            )}
             <section>
               <h2 className="mb-4 text-lg font-semibold">Se connecter</h2>
               <SignInForm />
+              <Link href="/mot-de-passe-oublie" className="mt-4 block text-center text-sm font-semibold text-blue-800">
+                Mot de passe oublié ?
+              </Link>
             </section>
             <section className="border-t border-slate-200 pt-7">
               <h2 className="mb-1 text-lg font-semibold">Créer un compte</h2>
