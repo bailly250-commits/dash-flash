@@ -17,6 +17,7 @@ type StripeObject = {
   parent?: { subscription_details?: { subscription?: string | { id?: string } | null } | null } | null;
   current_period_start?: number | null;
   current_period_end?: number | null;
+  cancel_at?: number | null;
   cancel_at_period_end?: boolean;
   canceled_at?: number | null;
   items?: {
@@ -261,6 +262,19 @@ export async function POST(request: Request) {
         // Keep the correct item-based billing dates confirmed in the earlier tests.
         const periodStart = item?.current_period_start ?? sub.current_period_start;
         const periodEnd = item?.current_period_end ?? sub.current_period_end;
+        // Flexible billing can schedule cancellation using cancel_at alone.
+        // Never extend a paid period just because cancellation is scheduled later.
+        const cancelAt = typeof sub.cancel_at === "number" && Number.isFinite(sub.cancel_at) && sub.cancel_at > 0
+          ? sub.cancel_at : null;
+        const effectivePeriodEnd = periodEnd && cancelAt !== null
+          ? Math.min(periodEnd, cancelAt) : periodEnd;
+        const effectiveTrialEnd = status === "trialing" && sub.trial_end && cancelAt !== null
+          ? Math.min(sub.trial_end, cancelAt) : sub.trial_end;
+        const cancellationScheduled = status !== "canceled" && (
+          sub.cancel_at_period_end === true ||
+          (cancelAt !== null && ((periodEnd != null && cancelAt <= periodEnd) ||
+            (status === "trialing" && sub.trial_end != null && cancelAt <= sub.trial_end)))
+        );
         const { data: updated, error } = await admin
           .from("billing_subscriptions")
           .update({
@@ -268,10 +282,10 @@ export async function POST(request: Request) {
             stripe_customer_id: customerId,
             stripe_subscription_id: subscriptionId,
             stripe_price_id: item?.price?.id || null,
-            trial_ends_at: iso(sub.trial_end) ?? existing.trial_ends_at,
+            trial_ends_at: iso(effectiveTrialEnd) ?? existing.trial_ends_at,
             current_period_start: iso(periodStart),
-            current_period_end: iso(periodEnd),
-            cancel_at_period_end: status !== "canceled" && Boolean(sub.cancel_at_period_end),
+            current_period_end: iso(effectivePeriodEnd),
+            cancel_at_period_end: cancellationScheduled,
             canceled_at: status === "canceled" ? iso(sub.ended_at ?? sub.canceled_at) : null,
             updated_at: new Date(Math.max(Date.now(), Date.parse(existing.updated_at) + 1)).toISOString(),
           })

@@ -67,8 +67,10 @@ export default async function AbonnementPage({
     subscription?.stripe_subscription_id &&
     ["trialing", "active", "past_due", "unpaid", "paused", "incomplete"].includes(status)
   );
+  const scheduledCancellation = canAccess && Boolean(subscription?.cancel_at_period_end);
   const displayedStatus = trialExpired ? "Essai terminé"
     : activeExpired ? "Échéance à vérifier"
+    : scheduledCancellation ? "Résiliation programmée"
     : (labels[status] ?? status);
 
   return (
@@ -101,7 +103,7 @@ export default async function AbonnementPage({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-bold">État de votre compte</h2>
 
-            <StatusBadge tone={trialExpired || activeExpired ? "orange" : (tones[status] ?? "neutral")}>
+            <StatusBadge tone={trialExpired || activeExpired || scheduledCancellation ? "orange" : (tones[status] ?? "neutral")}>
               {displayedStatus}
             </StatusBadge>
           </div>
@@ -121,7 +123,7 @@ export default async function AbonnementPage({
             </p>
           ) : subscription?.current_period_end ? (
             <p className="mt-2 text-sm text-slate-600">
-              Prochaine échéance / fin de période :{" "}
+              {scheduledCancellation ? "Fin d’accès prévue : " : "Prochaine échéance / fin de période : "}
               <strong className="text-slate-900">
                 {formatDate(subscription.current_period_end.slice(0, 10))}
               </strong>
@@ -130,7 +132,7 @@ export default async function AbonnementPage({
 
           {status !== "canceled" && subscription?.cancel_at_period_end ? (
             <p className="mt-3 text-sm text-amber-800">
-              La résiliation est programmée à la fin de la période en cours.
+              La résiliation est programmée à la fin de la période en cours. Aucun renouvellement prévu après cette date.
             </p>
           ) : null}
 

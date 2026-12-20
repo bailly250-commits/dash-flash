@@ -75,6 +75,39 @@ test("signed Stripe events: cancellation, late invoice, recovery, renewal, mode 
     assert.deepEqual(result,{status:200,body:{received:true,ignored:false}});
     assert.equal(row.status,"active");
     assert.equal(row.current_period_end,new Date(1801333349*1000).toISOString());
+    // Flexible billing schedules cancellation with cancel_at, even when the legacy flag is false.
+    sub={...sub,cancel_at:1801333349,cancel_at_period_end:false};
+    result=await send(event("customer.subscription.updated",sub));
+    assert.equal(result.status,200); assert.equal(row.status,"active");
+    assert.equal(row.cancel_at_period_end,true);
+    assert.equal(row.current_period_end,new Date(1801333349*1000).toISOString());
+    // An earlier explicit cancellation must never grant access beyond that date.
+    sub={...sub,cancel_at:1801000000};
+    result=await send(event("customer.subscription.updated",sub));
+    assert.equal(result.status,200); assert.equal(row.cancel_at_period_end,true);
+    assert.equal(row.current_period_end,new Date(1801000000*1000).toISOString());
+    // A later explicit cancellation cannot extend the current paid period.
+    sub={...sub,cancel_at:1802000000};
+    result=await send(event("customer.subscription.updated",sub));
+    assert.equal(result.status,200); assert.equal(row.cancel_at_period_end,false);
+    assert.equal(row.current_period_end,new Date(1801333349*1000).toISOString());
+    // Undoing cancellation clears the projected flag and restores Stripe's period.
+    sub={...sub,cancel_at:null,cancel_at_period_end:false};
+    result=await send(event("customer.subscription.updated",sub));
+    assert.equal(result.status,200); assert.equal(row.cancel_at_period_end,false);
+    assert.equal(row.current_period_end,new Date(1801333349*1000).toISOString());
+    // Traditional Stripe flag is still supported; cancellation during a trial is bounded.
+    sub={...sub,cancel_at_period_end:true};
+    result=await send(event("customer.subscription.updated",sub));
+    assert.equal(result.status,200); assert.equal(row.cancel_at_period_end,true);
+    sub={...sub,status:"trialing",cancel_at:1798500000,cancel_at_period_end:false};
+    result=await send(event("customer.subscription.updated",sub));
+    assert.equal(result.status,200); assert.equal(row.status,"trialing");
+    assert.equal(row.cancel_at_period_end,true);
+    assert.equal(row.trial_ends_at,new Date(1798500000*1000).toISOString());
+    sub={...sub,status:"active",cancel_at:null,cancel_at_period_end:false};
+    result=await send(event("customer.subscription.updated",sub));
+    assert.equal(result.status,200); assert.equal(row.cancel_at_period_end,false);
     sub={...sub,status:"past_due"};
     result=await send(event("invoice.payment_failed",{object:"invoice",parent:{subscription_details:{subscription:"sub_test"}}}));
     assert.equal(result.status,200); assert.equal(row.status,"past_due");
