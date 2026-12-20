@@ -11,7 +11,7 @@ export default async function CompanyPage() {
   const { data: company, error } = await workspace.supabase
     .from("companies")
     .select(
-      "name, address, postal_code, city, phone, email, siret, vat_number, legal_information, logo_data_url, signature_data_url",
+      "name, address, postal_code, city, phone, email, siret, siret_verified_at, siret_legal_name, vat_number, legal_information, logo_data_url, signature_data_url",
     )
     .eq("id", workspace.companyId)
     .maybeSingle();
@@ -50,6 +50,7 @@ export default async function CompanyPage() {
         <CompanyLogoForm kind="signature" savedLogo={company.signature_data_url}/>
       </Surface>
       <Surface>
+        <p className="mb-4 text-sm text-slate-600">{company.siret_verified_at ? `SIRET vérifié dans le registre public : ${company.siret_legal_name}.` : "SIRET non encore vérifié. Renseignez-le puis enregistrez pour le contrôler."}</p>
         <CompanyForm company={company} />
       </Surface>
     </div>

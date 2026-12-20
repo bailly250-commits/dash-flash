@@ -35,6 +35,8 @@ export type Database = {
           phone: string | null;
           email: string | null;
           siret: string | null;
+          siret_verified_at: string | null;
+          siret_legal_name: string | null;
           vat_number: string | null;
           legal_information: string | null;
           logo_data_url: string | null;
@@ -50,6 +52,8 @@ export type Database = {
           phone?: string | null;
           email?: string | null;
           siret?: string | null;
+          siret_verified_at?: string | null;
+          siret_legal_name?: string | null;
           vat_number?: string | null;
           legal_information?: string | null;
           logo_data_url?: string | null;
@@ -316,6 +320,9 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      create_professional_signup_ticket: { Args: { p_email: string; p_siret: string; p_legal_name: string }; Returns: string };
+      save_verified_company: { Args: { p_user: string; p_company: string; p_siret: string; p_legal_name: string; p_details: Json }; Returns: string };
+      professional_signup_ready: { Args: Record<string, never>; Returns: boolean };
       issue_document: { Args: { p_kind: string; p_id: string; p_details: Json }; Returns: string };
       change_quote_tracking: { Args: { p_id: string; p_status: string; p_follow_up_date: string | null }; Returns: string };
       current_company_id: { Args: Record<string, never>; Returns: string | null };

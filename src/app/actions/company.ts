@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { textField } from "@/lib/format";
+import { normalizeSiret, verifySiret } from "@/lib/siret-registry";
+import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { validCompanyLogo } from "@/lib/company-logo-server";
 import { getWorkspaceForAction } from "@/lib/supabase/workspace";
 import type { FormState } from "@/types/forms";
@@ -19,7 +21,7 @@ export async function saveCompanyAction(
   const city = textField(formData, "city");
   const phone = textField(formData, "phone");
   const email = textField(formData, "email");
-  const siret = textField(formData, "siret");
+  const siret = normalizeSiret(textField(formData, "siret"));
   const vatNumber = textField(formData, "vat_number");
   const legalInformation = textField(formData, "legal_information");
 
@@ -29,7 +31,7 @@ export async function saveCompanyAction(
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { error: "Vérifiez le format de l’adresse e-mail professionnelle." };
   }
-  if (siret && !/^(?:\d[\s.-]?){14}$/.test(siret)) {
+  if (siret && !/^\d{14}$/.test(siret)) {
     return { error: "Le SIRET doit contenir 14 chiffres." };
   }
   if (vatNumber && !/^[a-zA-Z0-9 ]{2,20}$/.test(vatNumber)) {
@@ -48,25 +50,30 @@ export async function saveCompanyAction(
     return { error: "Certaines informations dépassent la longueur autorisée." };
   }
 
-  const { data, error } = await workspace.supabase
-    .from("companies")
-    .update({
-      name,
-      address: address || null,
-      postal_code: postalCode || null,
-      city: city || null,
-      phone: phone || null,
-      email: email || null,
-      siret: siret || null,
-      vat_number: vatNumber || null,
-      legal_information: legalInformation || null,
-    })
-    .eq("id", workspace.companyId)
-    .select("id")
-    .maybeSingle();
-
-  if (error || !data) {
-    return { error: "Impossible d’enregistrer les informations de l’entreprise. Réessayez." };
+  const details = {
+    name, address:address || null, postal_code:postalCode || null, city:city || null,
+    phone:phone || null, email:email || null, vat_number:vatNumber || null,
+    legal_information:legalInformation || null,
+  };
+  const {data:current,error:currentError} = await workspace.supabase.from("companies")
+    .select("siret,siret_verified_at").eq("id",workspace.companyId).maybeSingle();
+  if (currentError || !current) return {error:"Impossible de vérifier les coordonnées actuelles."};
+  if (!siret && current.siret) return {error:"Le SIRET existant ne peut pas être effacé. Contactez le support."};
+  if (siret && (!current.siret_verified_at || siret !== current.siret)) {
+    const verified = await verifySiret(siret);
+    if (!verified.ok) return {error:verified.message};
+    const service = createSupabaseServiceClient();
+    const {data:auth,error:authError}=await workspace.supabase.auth.getUser();
+    if (!service || authError || !auth.user?.email_confirmed_at) return {error:"La vérification professionnelle est indisponible."};
+    const result = await service.rpc("save_verified_company",{
+      p_user:auth.user.id,p_company:workspace.companyId,p_siret:verified.siret,
+      p_legal_name:verified.legalName,p_details:details,
+    });
+    if (result.error || !result.data) return {error:"Impossible d’enregistrer le SIRET vérifié."};
+  } else {
+    const {data,error}=await workspace.supabase.from("companies").update(details)
+      .eq("id",workspace.companyId).select("id").maybeSingle();
+    if (error || !data) return {error:"Impossible d’enregistrer les informations de l’entreprise. Réessayez."};
   }
 
   revalidatePath("/entreprise");

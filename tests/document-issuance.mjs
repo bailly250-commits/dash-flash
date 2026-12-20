@@ -29,6 +29,7 @@ try {
  const old=(await one("INSERT INTO public.invoices(company_id,client_id,invoice_number,amount_ht_cents,vat_amount_cents,total_amount_cents,invoice_date,due_date,status,notes) VALUES ($1,$2,'OLD-1',1000,0,1000,$3,$4,'issued','historique') RETURNING id",[ca,cl,today,future])).id;
  await q("INSERT INTO public.document_lines(company_id,invoice_id,position,description,quantity,unit_price_ht_cents,vat_rate_basis_points) VALUES ($1,$2,0,'Historique',1,1000,0)",[ca,old]);
  const before=await one('SELECT to_jsonb(i) AS value FROM public.invoices i WHERE id=$1',[old]);
+ await db.exec("ALTER TABLE auth.users ADD COLUMN email text, ADD COLUMN email_confirmed_at timestamptz");
  for(const f of files.slice(issuanceIndex)){const migration=await readFile(new URL(f,dir),'utf8');await db.exec(migration);await db.exec(migration);}
  check(await one('SELECT to_jsonb(i) AS value FROM public.invoices i WHERE id=$1',[old]),before,'existing invoice unchanged');
  check((await one('SELECT count(*)::int AS n FROM public.document_issuances')).n,0,'no automatic issuance');

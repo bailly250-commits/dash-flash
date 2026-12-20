@@ -3,6 +3,8 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { textField } from "@/lib/format";
+import { verifySiret } from "@/lib/siret-registry";
+import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type AuthFormState = { error?: string };
@@ -41,15 +43,16 @@ export async function signUpAction(
   const email = textField(formData, "email");
   const rawPassword=formData.get("password");
   const password=typeof rawPassword==="string"?rawPassword:"";
-  const companyName = textField(formData, "company_name");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  const siret = textField(formData, "siret");
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { error: "Saisissez une adresse e-mail valide." };
   }
-  if (password.length < 12) {
-    return { error: "Le mot de passe doit contenir au moins 12 caractères." };
+  if (password.length < 12 || password.length > 128) {
+    return { error: "Le mot de passe doit contenir de 12 à 128 caractères." };
   }
-  if (companyName.length < 2 || companyName.length > 120) {
-    return { error: "Le nom de l’entreprise doit contenir 2 à 120 caractères." };
+
+  if (formData.get("professional_use") !== "yes") {
+    return { error: "Confirmez que vous créez ce compte pour votre activité professionnelle." };
   }
 
   const origin = (await headers()).get("origin");
@@ -57,11 +60,19 @@ export async function signUpAction(
     return { error: "Impossible de déterminer l’adresse de retour sécurisée." };
   }
 
+  const verified = await verifySiret(siret);
+  if (!verified.ok) return { error: verified.message };
+  const service = createSupabaseServiceClient();
+  if (!service) return { error: "La vérification professionnelle est temporairement indisponible." };
+  const { data: ticket, error: ticketError } = await service.rpc("create_professional_signup_ticket", {
+    p_email:email, p_siret:verified.siret, p_legal_name:verified.legalName,
+  });
+  if (ticketError || !ticket) return { error: "La vérification professionnelle est temporairement indisponible." };
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      data: { company_name: companyName },
+      data: { company_name: verified.legalName, professional_use: true, professional_signup_ticket: ticket },
       emailRedirectTo: new URL("/auth/callback", origin).toString(),
     },
   });

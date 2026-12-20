@@ -13,6 +13,7 @@ const protectedPaths = [
   "/agenda",
   "/chantiers",
   "/abonnement",
+  "/administration",
   "/pdf/devis",
   "/pdf/factures",
 ];
@@ -47,6 +48,11 @@ function redirectToConnection(
 }
 
 export async function proxy(request: NextRequest) {
+  if (["/confirmer-email", "/mot-de-passe-oublie"].includes(request.nextUrl.pathname)) {
+    const response = privateResponse(NextResponse.next({ request }));
+    response.headers.set("Referrer-Policy", "no-referrer");
+    return response;
+  }
   if (!isProtectedPath(request.nextUrl.pathname)) {
     return NextResponse.next({ request });
   }

@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getBillingWorkspaceForAction } from "@/lib/supabase/workspace";
 import { isExpectedStripePrice, isStripeKeyForEnvironment } from "@/lib/stripe-mode";
+import { getCheckoutTrialDecision } from "@/lib/checkout-trial";
 
 type StripeResult = {
   url?: string;
@@ -94,11 +95,15 @@ async function createStripeSession(
   }
 }
 
-export async function startCheckoutAction() {
+export async function startCheckoutAction(formData: FormData) {
   const workspace = await getBillingWorkspaceForAction();
 
   if ("error" in workspace) {
     redirect("/connexion?erreur=auth");
+  }
+
+  if (formData?.get("professional_use") !== "yes") {
+    redirect("/abonnement?erreur=professionnel");
   }
 
   const secret = process.env.STRIPE_SECRET_KEY?.trim();
@@ -183,11 +188,14 @@ export async function startCheckoutAction() {
 
   const body = new URLSearchParams({
     mode: "subscription",
+    locale: "fr",
     "line_items[0][price]": price,
     "line_items[0][quantity]": "1",
     success_url: `${baseUrl}/abonnement?paiement=retour`,
     cancel_url: `${baseUrl}/abonnement?paiement=annule`,
     "metadata[company_id]": workspace.companyId,
+    "metadata[professional_use]": "true",
+    "subscription_data[metadata][professional_use]": "true",
     "subscription_data[metadata][company_id]":
       workspace.companyId,
     allow_promotion_codes: "true",
@@ -205,17 +213,11 @@ export async function startCheckoutAction() {
     }
   }
 
-  if (subscription.status === "trialing" && !subscription.stripe_subscription_id && subscription.trial_ends_at) {
-    const trialEnd = new Date(
-      subscription.trial_ends_at
-    ).getTime();
-
-    if (Number.isFinite(trialEnd) && trialEnd > Date.now()) {
-      body.set(
-        "subscription_data[trial_end]",
-        String(Math.floor(trialEnd / 1000))
-      );
-    }
+  const trial = getCheckoutTrialDecision(subscription, Date.now());
+  if (trial.kind === "wait") redirect("/abonnement?erreur=essai-fin");
+  if (trial.kind === "invalid") redirect("/abonnement?erreur=profil");
+  if (trial.kind === "deferred" && trial.trialEnd) {
+    body.set("subscription_data[trial_end]", String(trial.trialEnd));
   }
 
   const checkoutUrl = await createStripeSession(

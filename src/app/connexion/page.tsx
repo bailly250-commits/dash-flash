@@ -7,11 +7,11 @@ import { SignInForm, SignUpForm } from "@/components/auth-forms";
 export const instant = false;
 
 type ConnectionPageProps = {
-  searchParams: Promise<{ erreur?: string; inscription?: string; motdepasse?: string }>;
+  searchParams: Promise<{ erreur?: string; inscription?: string; motdepasse?: string; email?: string }>;
 };
 
 const errorMessages: Record<string, string> = {
-  auth: "Votre session n’est pas valide. Connectez-vous pour continuer.",
+  auth: "Connectez-vous pour accéder à votre espace.",
   configuration: "L’accès à l’application est fermé tant que Supabase n’est pas configuré.",
 };
 
@@ -57,9 +57,14 @@ export default async function ConnectionPage({
                 role="status"
                 className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900"
               >
-                Compte créé. Consultez votre e-mail pour confirmer l’adresse, puis connectez-vous.
+                Si votre inscription nécessite une confirmation, un e-mail vous sera envoyé. Si vous avez déjà un compte, connectez-vous ou réinitialisez votre mot de passe.
               </p>
             ) : null}
+            {params.email === "confirme" && (
+              <p role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">
+                Adresse e-mail confirmée. Vous pouvez maintenant vous connecter.
+              </p>
+            )}
             {params.motdepasse === "modifie" && (
               <p role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">
                 Mot de passe modifié. Connectez-vous avec votre nouveau mot de passe.
@@ -71,11 +76,18 @@ export default async function ConnectionPage({
               <Link href="/mot-de-passe-oublie" className="mt-4 block text-center text-sm font-semibold text-blue-800">
                 Mot de passe oublié ?
               </Link>
+              <Link href="/confirmer-email" className="mt-3 block text-center text-sm font-semibold text-blue-800">
+                Renvoyer l’e-mail de confirmation
+              </Link>
             </section>
             <section className="border-t border-slate-200 pt-7">
               <h2 className="mb-1 text-lg font-semibold">Créer un compte</h2>
               <p className="mb-4 text-sm text-slate-600">
-                Créez un espace privé pour votre activité, quel que soit votre métier.
+                DASH FLASH Pro est réservé aux usages professionnels en France, avec un SIRET actif vérifié. Gérez votre activité et établissez des devis et factures pour vos clients, professionnels ou particuliers.
+              </p>
+              <p className="mb-4 rounded-xl bg-blue-50 p-3 text-sm leading-6 text-blue-950">
+                14 jours d’essai gratuit, sans carte bancaire à l’inscription.
+                Ensuite, souscrivez si vous le souhaitez à la formule à 19,90 € par mois.
               </p>
               <SignUpForm />
             </section>

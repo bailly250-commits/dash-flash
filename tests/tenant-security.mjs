@@ -14,10 +14,14 @@ try {
  CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  GRANT USAGE ON SCHEMA public,auth TO authenticated,anon,service_role;`);
  const dir=new URL('../supabase/migrations/',import.meta.url);
- for(const f of (await readdir(dir)).filter(f=>f.endsWith('.sql')).sort()) await db.exec(await readFile(new URL(f,dir),'utf8'));
+ const files=(await readdir(dir)).filter(f=>f.endsWith('.sql')).sort();
+ const verification=files.pop();assert.match(verification,/professional_siret/);
+ for(const f of files) await db.exec(await readFile(new URL(f,dir),'utf8'));
+ await q("INSERT INTO auth.users VALUES($1,$2::jsonb),($3,$4::jsonb)",[a,JSON.stringify({company_name:"Entreprise A"}),b,JSON.stringify({company_name:"Entreprise B"})]);
+ await db.exec("ALTER TABLE auth.users ADD COLUMN email text, ADD COLUMN email_confirmed_at timestamptz");
+ await db.exec(await readFile(new URL(verification,dir),'utf8'));
  const tables=(await q("SELECT tablename,rowsecurity FROM pg_tables WHERE schemaname='public' ORDER BY tablename"));
  for(const t of tables) check(t.rowsecurity,true,t.tablename+' RLS enabled');
- await q("INSERT INTO auth.users VALUES($1,$2::jsonb),($3,$4::jsonb)",[a,JSON.stringify({company_name:"Entreprise A"}),b,JSON.stringify({company_name:"Entreprise B"})]);
  const ca=(await one("SELECT company_id FROM public.profiles WHERE id=$1",[a])).company_id;
  const cb=(await one("SELECT company_id FROM public.profiles WHERE id=$1",[b])).company_id;
  const make=async(company,userId)=>{

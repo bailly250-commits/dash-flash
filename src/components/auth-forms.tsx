@@ -59,15 +59,17 @@ export function SignUpForm() {
   return (
     <form action={action} className="space-y-4">
       <label className="block text-sm font-medium text-slate-700">
-        Nom de l’entreprise
+        Numéro SIRET (14 chiffres)
         <input
           required
-          minLength={2}
-          maxLength={120}
-          name="company_name"
-          autoComplete="organization"
+          minLength={14}
+          maxLength={25}
+          name="siret"
+          inputMode="numeric"
+          autoComplete="off"
           className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base"
         />
+        <span className="mt-1 block text-xs text-slate-600">Votre entreprise est identifiée automatiquement dans le registre public.</span>
       </label>
       <label className="block text-sm font-medium text-slate-700">
         Adresse e-mail
@@ -84,11 +86,16 @@ export function SignUpForm() {
         <input
           required
           minLength={12}
+          maxLength={128}
           type="password"
           name="password"
           autoComplete="new-password"
           className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-base"
         />
+      </label>
+      <label className="flex items-start gap-3 text-sm leading-6 text-slate-700">
+        <input required type="checkbox" name="professional_use" value="yes" className="mt-1 h-5 w-5 shrink-0 accent-blue-800" />
+        <span>Je crée ce compte dans le cadre de mon activité professionnelle.</span>
       </label>
       <FormError message={state.error} />
       <AuthSubmit pending={pending} label={pending ? "Création…" : "Créer mon espace"} />

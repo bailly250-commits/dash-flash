@@ -15,10 +15,15 @@ try {
     GRANT USAGE ON SCHEMA public,auth TO authenticated,anon,service_role;`);
   const dir = new URL('../supabase/migrations/', import.meta.url);
   const files=(await readdir(dir)).filter(f=>f.endsWith('.sql')).sort();
+  const verification=files.pop();
+  assert.match(verification,/professional_siret/);
   for (const file of files) { await db.exec(await readFile(new URL(file,dir),'utf8')); console.log('Migration OK:',file); }
   // Apply new migration twice to validate safe reruns.
   await db.exec(await readFile(new URL(files.at(-1),dir),'utf8'));
   await db.query("INSERT INTO auth.users VALUES ($1,'{\"company_name\":\"Entreprise A\"}'),($2,'{\"company_name\":\"Entreprise B\"}')",[a,b]);
+  await db.exec("ALTER TABLE auth.users ADD COLUMN email text, ADD COLUMN email_confirmed_at timestamptz");
+  await db.exec(await readFile(new URL(verification,dir),'utf8'));
+  await db.exec(await readFile(new URL(verification,dir),'utf8'));
   const {rows:[{company_id:ca}]} = await db.query("SELECT company_id FROM public.profiles WHERE id=$1",[a]);
   const {rows:[{company_id:cb}]} = await db.query("SELECT company_id FROM public.profiles WHERE id=$1",[b]);
   check((await db.query("SELECT trial_days FROM public.billing_settings")).rows[0].trial_days,14,"trial days");

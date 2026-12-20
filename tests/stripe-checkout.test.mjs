@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import ts from "typescript";
 import * as stripeMode from "../src/lib/stripe-mode.ts";
+import * as checkoutTrial from "../src/lib/checkout-trial.ts";
 
 test("checkout only creates a session for an authorized company and verified price in the correct Stripe mode", async () => {
   const keys = ["STRIPE_SECRET_KEY","STRIPE_PRICE_ID","VERCEL_ENV","APP_URL","VERCEL_URL"];
@@ -32,6 +33,7 @@ test("checkout only creates a session for an authorized company and verified pri
   const defaultRequire = mod.require.bind(mod);
   mod.require = name => {
     if(name==="@/lib/stripe-mode") return stripeMode;
+    if(name==="@/lib/checkout-trial") return checkoutTrial;
     if(name==="@/lib/supabase/workspace") return {getBillingWorkspaceForAction:async()=>loggedIn?workspace:{error:"auth"}};
     if(name==="next/headers") return {headers:async()=>new Headers()};
     if(name==="next/navigation") return {redirect(url){throw new Error("REDIRECT:"+url);}};
@@ -52,32 +54,50 @@ test("checkout only creates a session for an authorized company and verified pri
     assert.equal(init.headers.Authorization,"Bearer "+process.env.STRIPE_SECRET_KEY);
     if(url.pathname==="/v1/prices/price_fake") return Response.json(price,{status:failPrice?403:200});
     if(url.pathname==="/v1/checkout/sessions") {
+      assert.equal(init.body.get("locale"),"fr");
+      if(profile.status==="trialing" && profile.trial_ends_at && Date.parse(profile.trial_ends_at)>Date.now()) assert.equal(init.body.get("subscription_data[trial_end]"),String(Math.floor(Date.parse(profile.trial_ends_at)/1000)));
       assert.equal(init.body.get("line_items[0][price]"),"price_fake");
       assert.equal(init.body.get("metadata[company_id]"),companyId);
       assert.equal(init.body.get("mode"),"subscription");
+      assert.equal(init.body.get("metadata[professional_use]"),"true");
+      assert.equal(init.body.get("subscription_data[metadata][professional_use]"),"true");
       return Response.json({url:"https://checkout.stripe.com/fake"});
     }
     if(url.pathname==="/v1/billing_portal/sessions") return Response.json({url:"https://billing.stripe.com/fake"});
     throw new Error("Unmocked route");
   };
+  const declaration = new FormData();
+  declaration.set("professional_use", "yes");
   try {
-    await assert.rejects(startCheckoutAction(),/REDIRECT:https:\/\/checkout.stripe.com\/fake/);
+    await assert.rejects(startCheckoutAction(new FormData()),/REDIRECT:\/abonnement\?erreur=professionnel/);
+    assert.deepEqual(calls,[]);
+    await assert.rejects(startCheckoutAction(declaration),/REDIRECT:https:\/\/checkout.stripe.com\/fake/);
     assert.deepEqual(calls,["/v1/prices/price_fake","/v1/checkout/sessions"]);calls.length=0;
     for(const bad of [{livemode:false},{active:false},{unit_amount:2000},{currency:"usd"},{type:"one_time"}]) {
       const good=price;price={...price,...bad};
-      await assert.rejects(startCheckoutAction(),/REDIRECT:\/abonnement\?erreur=configuration/);
+      await assert.rejects(startCheckoutAction(declaration),/REDIRECT:\/abonnement\?erreur=configuration/);
       assert.deepEqual(calls,["/v1/prices/price_fake"]);calls.length=0;price=good;
     }
+    profile={...profile,status:"trialing",trial_ends_at:new Date(Date.now()+72*3600*1000).toISOString()};
+    await assert.rejects(startCheckoutAction(declaration),/REDIRECT:https:\/\/checkout.stripe.com\/fake/);
+    assert.deepEqual(calls,["/v1/prices/price_fake","/v1/checkout/sessions"]);calls.length=0;
+    profile={...profile,trial_ends_at:new Date(Date.now()+3600*1000).toISOString()};
+    await assert.rejects(startCheckoutAction(declaration),/REDIRECT:\/abonnement\?erreur=essai-fin/);
+    assert.deepEqual(calls,["/v1/prices/price_fake"]);calls.length=0;
+    profile={...profile,trial_ends_at:new Date(Date.now()-1000).toISOString()};
+    await assert.rejects(startCheckoutAction(declaration),/REDIRECT:https:\/\/checkout.stripe.com\/fake/);
+    assert.deepEqual(calls,["/v1/prices/price_fake","/v1/checkout/sessions"]);calls.length=0;
+    profile={status:"canceled", stripe_customer_id:null, stripe_subscription_id:null};
     failPrice=true;
-    await assert.rejects(startCheckoutAction(),/REDIRECT:\/abonnement\?erreur=configuration/);
+    await assert.rejects(startCheckoutAction(declaration),/REDIRECT:\/abonnement\?erreur=configuration/);
     assert.deepEqual(calls,["/v1/prices/price_fake"]);calls.length=0;failPrice=false;
     process.env.STRIPE_SECRET_KEY="sk_test_fake";
-    await assert.rejects(startCheckoutAction(),/REDIRECT:\/abonnement\?erreur=configuration/);
+    await assert.rejects(startCheckoutAction(declaration),/REDIRECT:\/abonnement\?erreur=configuration/);
     await assert.rejects(openBillingPortalAction(),/REDIRECT:\/abonnement\?erreur=configuration/);
     assert.deepEqual(calls,[]);
     process.env.STRIPE_SECRET_KEY="rk_live_fake";
     loggedIn=false;
-    await assert.rejects(startCheckoutAction(),/REDIRECT:\/connexion/);
+    await assert.rejects(startCheckoutAction(declaration),/REDIRECT:\/connexion/);
     assert.deepEqual(calls,[]);loggedIn=true;
     profile={...profile,stripe_customer_id:"cus_fake"};
     await assert.rejects(openBillingPortalAction(),/REDIRECT:https:\/\/billing.stripe.com\/fake/);

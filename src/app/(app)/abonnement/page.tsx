@@ -3,6 +3,7 @@ import { PageHeader, StatusBadge, Surface } from "@/components/ui";
 import { hasCurrentSubscriptionAccess } from "@/lib/subscription-access";
 import { formatDate } from "@/lib/format";
 import { getBillingWorkspace } from "@/lib/supabase/workspace";
+import { getCurrentCheckoutTrialDecision } from "@/lib/checkout-trial";
 
 const labels: Record<string, string> = {
   trialing: "Essai gratuit",
@@ -54,7 +55,9 @@ export default async function AbonnementPage({
     configuration: "Le paiement n’est pas encore configuré. Les variables Stripe et l’URL publique doivent être ajoutées à Vercel.",
     profil: "Les informations d’abonnement ne sont pas encore disponibles. Appliquez la migration SQL de facturation.",
     stripe: "Stripe n’a pas pu créer la session de paiement. Vérifiez la clé secrète et l’identifiant du tarif.",
+    professionnel: "Confirmez que vous souscrivez pour votre activité professionnelle.",
     portail: "Le portail client Stripe n’est pas disponible pour cet espace.",
+    "essai-fin": "Votre essai est bientôt terminé. Pour conserver tous vos jours gratuits sans paiement anticipé, vous pourrez souscrire dès la fin de votre essai.",
   };
 
   const status = subscription?.status || "incomplete";
@@ -67,6 +70,8 @@ export default async function AbonnementPage({
     subscription?.stripe_subscription_id &&
     ["trialing", "active", "past_due", "unpaid", "paused", "incomplete"].includes(status)
   );
+  const waitingForTrialEnd = subscription && !canManageExisting &&
+    getCurrentCheckoutTrialDecision(subscription).kind === "wait";
   const scheduledCancellation = canAccess && Boolean(subscription?.cancel_at_period_end);
   const displayedStatus = trialExpired ? "Essai terminé"
     : activeExpired ? "Échéance à vérifier"
@@ -156,20 +161,29 @@ export default async function AbonnementPage({
         </Surface>
 
         <Surface>
-          <h2 className="text-lg font-bold">Formule Dash Flash</h2>
+          <h2 className="text-lg font-bold">Formule DASH FLASH Pro</h2>
 
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            La formule et le tarif sont configurés dans Stripe. Le montant exact sera affiché et confirmé sur la page de paiement sécurisée Stripe avant toute souscription.
+            Réservée aux usages professionnels. 19,90 € par mois. Le montant, les éventuelles taxes et la date du premier paiement sont affichés sur la page de paiement sécurisée Stripe avant toute souscription.
           </p>
 
           {canManageExisting ? (
             <form action={openBillingPortalAction} className="mt-5">
               <button className="min-h-12 w-full rounded-xl bg-blue-800 px-4 font-semibold text-white">
-                Gérer mon abonnement
+                Gérer ou résilier mon abonnement
               </button>
             </form>
+          ) : waitingForTrialEnd ? (
+            <p className="mt-5 rounded-xl bg-blue-50 p-4 text-sm leading-6 text-blue-900">
+              Votre essai est bientôt terminé. Profitez de vos derniers jours gratuits :
+              la souscription sera disponible dès la fin de votre essai.
+            </p>
           ) : (
-            <form action={startCheckoutAction} className="mt-5">
+            <form action={startCheckoutAction} className="mt-5 space-y-4">
+              <label className="flex items-start gap-3 text-sm leading-6 text-slate-700">
+                <input required type="checkbox" name="professional_use" value="yes" className="mt-1 h-5 w-5 shrink-0 accent-blue-800" />
+                <span>Je souscris dans le cadre de mon activité professionnelle.</span>
+              </label>
               <button className="min-h-12 w-full rounded-xl bg-blue-800 px-4 font-semibold text-white">
                 {subscription?.stripe_customer_id
                   ? "Activer / renouveler mon abonnement"
@@ -180,7 +194,7 @@ export default async function AbonnementPage({
 
           <p className="mt-4 text-xs leading-5 text-slate-500">
             Essai configuré actuellement : {settings?.trial_days ?? 14} jour(s).
-            Le renouvellement et la résiliation sont gérés dans le portail Stripe après configuration du compte.
+            Si vous souscrivez, le renouvellement et la résiliation sont gérés dans le portail client Stripe.
           </p>
         </Surface>
       </div>
