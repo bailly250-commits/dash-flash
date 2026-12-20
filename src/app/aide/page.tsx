@@ -1,6 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { WhatsAppSupport } from "@/components/whatsapp-support";
+
+export const metadata: Metadata = {
+  title: "Mode d’emploi et démonstration",
+  description: "Découvrez comment créer vos devis et factures, gérer vos clients et organiser vos chantiers avec DASH FLASH.",
+  alternates: { canonical: "/aide" },
+};
 
 const steps = [
   { title: "Configurez votre entreprise", detail: "Dans Mon entreprise, renseignez vos coordonnées, SIRET et informations de facturation. Ajoutez votre logo et, si vous le souhaitez, une signature ou un cachet.", href: "/entreprise", button: "Mon entreprise" },

@@ -68,11 +68,33 @@ const session={access_token:token,refresh_token:"fake-local-refresh",expires_at:
 const cookie="sb-127-auth-token=base64-"+encode(session);
 const get=async(path,auth=true)=>{
   const r=await fetch("http://127.0.0.1:3985"+path,{redirect:"manual",headers:auth?{Cookie:cookie}:{}});
-  return {status:r.status,location:r.headers.get("location")||"",cacheControl:r.headers.get("cache-control")||"",frameOptions:r.headers.get("x-frame-options")||"",referrerPolicy:r.headers.get("referrer-policy")||"",text:await r.text()};
+  return {status:r.status,location:r.headers.get("location")||"",cacheControl:r.headers.get("cache-control")||"",robots:r.headers.get("x-robots-tag")||"",frameOptions:r.headers.get("x-frame-options")||"",referrerPolicy:r.headers.get("referrer-policy")||"",text:await r.text()};
 };
 try{
   for(let i=0;i<30;i++){try{await get("/connexion",false);break;}catch{await new Promise(r=>setTimeout(r,200));}}
+  const landing=await get("/decouvrir",false);
+  assert.equal(landing.status,200);
+  assert.match(landing.text,/Vos devis et factures/);
+  assert.match(landing.text,/14 jours d’essai gratuit/);
+  assert.match(landing.text,/19,90 €/);
+  assert.match(landing.text,/https:\/\/dashflash.fr\/decouvrir/);
+  assert.match(landing.text,/href="\/connexion#inscription"/);
+  assert.doesNotMatch(landing.robots,/noindex/);
+  const robots=await get("/robots.txt",false);
+  assert.equal(robots.status,200);
+  assert.match(robots.text,/Sitemap: https:\/\/dashflash.fr\/sitemap.xml/);
+  const sitemap=await get("/sitemap.xml",false);
+  assert.equal(sitemap.status,200);
+  assert.match(sitemap.text,/<loc>https:\/\/dashflash.fr\/decouvrir<\/loc>/);
+  assert.match(sitemap.text,/<loc>https:\/\/dashflash.fr\/aide<\/loc>/);
+  assert.doesNotMatch(sitemap.text,/<loc>[^<]*\/(?:connexion|entreprise|clients|devis|pdf|administration)<\/loc>/);
+  const og=await fetch("http://127.0.0.1:3985/decouvrir/opengraph-image");
+  assert.equal(og.status,200);
+  assert.match(og.headers.get("content-type"),/image\/png/);
+  console.log("Vitrine publique, sitemap, robots, aperçu de partage : OK");
   const login=await get("/connexion",false);
+  assert.match(login.text,/id="inscription"/);
+  assert.match(login.text,/name="robots" content="noindex/);
   if(testAdmin){
     const missing=await get("/api/inscription-status",false);
     assert.equal(missing.status,503);assert.equal(JSON.parse(missing.text).professional_signup_ready,false);
@@ -125,7 +147,7 @@ try{
   const paths=["/","/agenda","/agenda/nouveau","/agenda/"+id+"/modifier","/argent","/argent/nouveau","/argent/"+id,"/chantiers","/chantiers/nouveau","/chantiers/"+id,"/clients","/clients/nouveau","/clients/"+id,"/clients/"+id+"/modifier","/devis","/devis/nouveau","/devis/"+id,"/entreprise","/pdf/devis/"+id,"/pdf/factures/"+id];
   for(const path of paths){
     const anonymous=await get(path,false);
-    assert.match(anonymous.location,/\/connexion/,path+" anonymous");
+    assert.match(anonymous.location,path==="/"?/\/decouvrir/:/\/connexion/,path+" anonymous");
     const canceled=await get(path);
     assert.match(canceled.location+" "+canceled.text,/\/abonnement\?erreur=acces/,path+" canceled");
   }
@@ -141,6 +163,7 @@ try{
     const r=await get(path);
     assert.equal(r.status,200,path);
     assert.match(r.cacheControl,/no-store/,path);
+    assert.match(r.robots,/noindex/,path);
     assert.doesNotMatch(r.location,/abonnement/,path);
     assert.doesNotMatch(r.text,/Application error: a server-side exception/,path);
   }

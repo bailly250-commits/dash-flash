@@ -26,8 +26,9 @@ function isProtectedPath(pathname: string) {
   );
 }
 
-function privateResponse(response:NextResponse) {
+function privateResponse(response:NextResponse, noIndex = true) {
   response.headers.set("Cache-Control","private, no-store, max-age=0, must-revalidate");
+  if (noIndex) response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;
 }
 
@@ -47,6 +48,20 @@ function redirectToConnection(
   return privateResponse(redirectResponse);
 }
 
+// Visitors who type the main domain see the public presentation; authenticated
+// users keep the same private dashboard, and mutations still require auth.
+function redirectAnonymous(request: NextRequest, reason: string, previousResponse?: NextResponse) {
+  if (request.nextUrl.pathname !== "/" || !["GET", "HEAD"].includes(request.method)) {
+    return redirectToConnection(request, reason, previousResponse);
+  }
+  const url = request.nextUrl.clone();
+  url.pathname = "/decouvrir";
+  url.search = "";
+  const response = NextResponse.redirect(url);
+  previousResponse?.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
+  return privateResponse(response, false);
+}
+
 export async function proxy(request: NextRequest) {
   if (["/confirmer-email", "/mot-de-passe-oublie"].includes(request.nextUrl.pathname)) {
     const response = privateResponse(NextResponse.next({ request }));
@@ -59,7 +74,7 @@ export async function proxy(request: NextRequest) {
 
   const environment = getSupabaseEnvironment();
   if (!environment) {
-    return redirectToConnection(request, "configuration");
+    return redirectAnonymous(request, "configuration");
   }
 
   let response = NextResponse.next({ request });
@@ -90,9 +105,10 @@ export async function proxy(request: NextRequest) {
     error,
   } = await supabase.auth.getUser();
 
-  if (error || !user || !user.email_confirmed_at) {
-    return redirectToConnection(request, "auth", response);
+  if (error || !user) {
+    return redirectAnonymous(request, "auth", response);
   }
+  if (!user.email_confirmed_at) return redirectToConnection(request, "auth", response);
 
   return privateResponse(response);
 }

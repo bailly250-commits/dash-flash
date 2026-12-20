@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getSupabaseConfigurationIssue } from "@/lib/supabase/env";
 import { BrandLogo } from "@/components/brand-logo";
@@ -5,6 +6,7 @@ import { WhatsAppSupport } from "@/components/whatsapp-support";
 import { SignInForm, SignUpForm } from "@/components/auth-forms";
 
 export const instant = false;
+export const metadata: Metadata = { title: "Connexion et inscription", robots: { index: false, follow: true } };
 
 type ConnectionPageProps = {
   searchParams: Promise<{ erreur?: string; inscription?: string; motdepasse?: string; email?: string }>;
@@ -80,7 +82,7 @@ export default async function ConnectionPage({
                 Renvoyer l’e-mail de confirmation
               </Link>
             </section>
-            <section className="border-t border-slate-200 pt-7">
+            <section id="inscription" className="scroll-mt-6 border-t border-slate-200 pt-7">
               <h2 className="mb-1 text-lg font-semibold">Créer un compte</h2>
               <p className="mb-4 text-sm text-slate-600">
                 DASH FLASH Pro est réservé aux usages professionnels en France, avec un SIRET actif vérifié. Gérez votre activité et établissez des devis et factures pour vos clients, professionnels ou particuliers.
