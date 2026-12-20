@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { needsCompanyName } from "@/lib/company-details";
 import { textField } from "@/lib/format";
 import { normalizeSiret, verifySiret } from "@/lib/siret-registry";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
@@ -25,7 +26,7 @@ export async function saveCompanyAction(
   const vatNumber = textField(formData, "vat_number");
   const legalInformation = textField(formData, "legal_information");
 
-  if (name.length < 2 || name.length > 120) {
+  if (needsCompanyName(name) || name.length < 2 || name.length > 120) {
     return { error: "Le nom de l’entreprise est obligatoire (120 caractères maximum)." };
   }
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {

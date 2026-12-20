@@ -134,6 +134,17 @@ try{
   confirmed=false;
   const unconfirmed=await get("/clients/nouveau");
   assert.match(unconfirmed.location,/connexion/);
+  confirmed=true;
+  const previousName=fixtures.companies[0].name;
+  fixtures.companies[0].name="[NON-DIFFUSIBLE]";
+  fixtures.companies[0].siret_verified_at="2026-01-01T00:00:00Z";
+  fixtures.companies[0].siret_legal_name="[NON-DIFFUSIBLE]";
+  const privateCompany=await get("/entreprise");
+  assert.equal(privateCompany.status,200);
+  assert.match(privateCompany.text,/Le nom officiel n’est pas diffusé/);
+  assert.match(privateCompany.text,/Compléter Mon entreprise/);
+  fixtures.companies[0].name=previousName;
+  confirmed=false;
   console.log("Réactivation : formulaire de création client OK ; compte non confirmé refusé");
   if (process.env.PLAYWRIGHT_MODULE) {
     confirmed=true;

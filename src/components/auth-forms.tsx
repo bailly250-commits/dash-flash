@@ -69,7 +69,7 @@ export function SignUpForm() {
           autoComplete="off"
           className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base"
         />
-        <span className="mt-1 block text-xs text-slate-600">Votre entreprise est identifiée automatiquement dans le registre public.</span>
+        <span className="mt-1 block text-xs text-slate-600">Le SIRET est contrôlé dans le registre officiel. Si votre nom est non diffusé, vous pourrez le renseigner dans Mon entreprise après connexion.</span>
       </label>
       <label className="block text-sm font-medium text-slate-700">
         Adresse e-mail

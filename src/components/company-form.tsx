@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { needsCompanyName } from "@/lib/company-details";
 import { saveCompanyAction } from "@/app/actions/company";
 import { FormError, SubmitButton, TextAreaField, TextField } from "./form-ui";
 
@@ -27,7 +28,7 @@ export function CompanyForm({ company }: { company: CompanyFormValues }) {
         required
         minLength={2}
         maxLength={120}
-        defaultValue={company.name}
+        defaultValue={needsCompanyName(company.name) ? "" : company.name}
         autoComplete="organization"
       />
       <TextField

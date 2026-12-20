@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { needsCompanyName } from "@/lib/company-details";
 import { connection } from "next/server";
 import { AppShell } from "@/components/app-shell";
 import { WhatsAppSupport } from "@/components/whatsapp-support";
@@ -24,6 +26,19 @@ export default async function ProtectedLayout({
       </Notice>
     );
   }
-  const canAccess = await workspaceHasAccess(workspace);
-  return <AppShell canAccess={canAccess}>{children}</AppShell>;
+  const [canAccess, companyResult] = await Promise.all([
+    workspaceHasAccess(workspace),
+    workspace.supabase.from("companies").select("name").eq("id", workspace.companyId).maybeSingle(),
+  ]);
+  const incompleteName = !companyResult.error && companyResult.data && needsCompanyName(companyResult.data.name);
+  return (
+    <AppShell canAccess={canAccess}>
+      {canAccess && incompleteName ? (
+        <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+          Le nom de votre entreprise n’est pas renseigné. <Link href="/entreprise" className="font-semibold underline">Compléter Mon entreprise</Link>
+        </div>
+      ) : null}
+      {children}
+    </AppShell>
+  );
 }

@@ -1,3 +1,8 @@
+export const PRIVATE_COMPANY_NAME = "[NON-DIFFUSIBLE]";
+export function needsCompanyName(name: string | null | undefined) {
+  return !name?.trim() || name.trim() === PRIVATE_COMPANY_NAME;
+}
+
 type CompanyDetails = {
   name: string;
   address: string | null;
@@ -12,7 +17,7 @@ type CompanyDetails = {
 
 export function getMissingCompanyDetails(company: CompanyDetails) {
   return [
-    ...(company.name.trim() ? [] : ["Nom de l’entreprise non renseigné."]),
+    ...(needsCompanyName(company.name) ? ["Nom de l’entreprise non renseigné."] : []),
     ...(company.address ? [] : ["Adresse professionnelle non renseignée."]),
     ...(company.postal_code ? [] : ["Code postal non renseigné."]),
     ...(company.city ? [] : ["Ville non renseignée."]),

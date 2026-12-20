@@ -1,4 +1,5 @@
 import "server-only";
+import { PRIVATE_COMPANY_NAME } from "./company-details";
 
 export type RegistryResult =
   | { ok: true; siret: string; legalName: string }
@@ -8,7 +9,7 @@ export const normalizeSiret = (value: string) => value.replace(/[\s.-]/g, "");
 
 type Establishment = { siret?: unknown; etat_administratif?: unknown };
 type LegalUnit = {
-  siren?: unknown; etat_administratif?: unknown; nom_raison_sociale?: unknown; nom_complet?: unknown;
+  siren?: unknown; etat_administratif?: unknown; statut_diffusion?: unknown; nom_raison_sociale?: unknown; nom_complet?: unknown;
   siege?: Establishment; matching_etablissements?: Establishment[];
 };
 
@@ -31,6 +32,9 @@ export async function verifySiret(value: string): Promise<RegistryResult> {
       if (result.siren !== siret.slice(0,9) || result.etat_administratif !== "A") continue;
       const establishments = [result.siege,...(Array.isArray(result.matching_etablissements) ? result.matching_etablissements : [])];
       if (!establishments.some(e=>e?.siret===siret && e.etat_administratif==="A")) continue;
+      // Exact active establishment is verified even when the legal name is not public.
+      // Preserve the registry marker; never invent or claim to verify a hidden name.
+      if (result.statut_diffusion === "P") return {ok:true,siret,legalName:PRIVATE_COMPANY_NAME};
       const name = result.nom_raison_sociale || result.nom_complet;
       if (typeof name !== "string" || name.trim().length<2 || name.trim().length>120 || /protégé|non.diffusible/i.test(name)) return unknown;
       return {ok:true,siret,legalName:name.trim()};

@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {readFileSync} from "node:fs";
 import ts from "typescript";
+import * as companyDetails from "../src/lib/company-details.ts";
 
 test("official registry requires the exact active establishment and fails closed",async()=>{
  const Module=createRequire(import.meta.url)("node:module");
  const file=new URL("../src/lib/siret-registry.ts",import.meta.url).pathname;
  const mod=new Module(file);
- mod.require=name=>{if(name==="server-only")return {};throw Error(name)};
+ mod.require=name=>{if(name==="server-only")return {};if(name==="./company-details")return companyDetails;throw Error(name)};
  mod._compile(ts.transpileModule(readFileSync(file,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);
  const {verifySiret}=mod.exports;
  const real=globalThis.fetch;
@@ -36,6 +37,18 @@ test("official registry requires the exact active establishment and fails closed
    ]){
     body={results:[candidate]};assert.equal((await verifySiret(siret)).ok,false);
    }
+   const privateActive={...active,statut_diffusion:"P",nom_raison_sociale:"[NON-DIFFUSIBLE]",nom_complet:"[NON-DIFFUSIBLE]"};
+   body={results:[privateActive]};
+   assert.deepEqual(await verifySiret(siret),{ok:true,siret,legalName:companyDetails.PRIVATE_COMPANY_NAME});
+   // Diffusion restriction does not bypass the exact active-number checks.
+   for(const candidate of [
+     {...privateActive,etat_administratif:"C"},
+     {...privateActive,siege:{siret,etat_administratif:"F"}},
+     {...privateActive,siege:{siret:"12345678909999",etat_administratif:"A"}},
+     {...privateActive,statut_diffusion:"O"},
+   ]){body={results:[candidate]};assert.equal((await verifySiret(siret)).ok,false);}
+   assert.equal(companyDetails.needsCompanyName(companyDetails.PRIVATE_COMPANY_NAME),true);
+   assert.equal(companyDetails.needsCompanyName("Entreprise Test"),false);
    body={results:[]};assert.equal((await verifySiret(siret)).ok,false);
    body={results:[{...active,siege:{siret:"12345678909999",etat_administratif:"A"},matching_etablissements:[{siret,etat_administratif:"A"}]}]};
    assert.equal((await verifySiret(siret)).ok,true);

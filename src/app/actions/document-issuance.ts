@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { needsCompanyName } from "@/lib/company-details";
 import { textField } from "@/lib/format";
 import { getWorkspaceForAction } from "@/lib/supabase/workspace";
 import type { FormState } from "@/types/forms";
@@ -19,6 +20,8 @@ export async function issueDocumentAction(_previous: FormState, formData: FormDa
   for (const [key,value] of formData) {
     if (/^unit_[0-9a-f-]{36}$/i.test(key) && typeof value === "string") units[key.slice(5)] = value.trim();
   }
+  const company = await workspace.supabase.from("companies").select("name").eq("id",workspace.companyId).maybeSingle();
+  if (company.error || !company.data || needsCompanyName(company.data.name)) return {error:"Renseignez le nom de votre entreprise dans Mon entreprise avant l’émission."};
   const {error} = await workspace.supabase.rpc("issue_document", {
     p_kind: kind, p_id: id, p_details: {...values,units,confirmed:formData.get("confirmed")==="on",series_confirmed:formData.get("series_confirmed")==="on",include_company_signature:formData.get("include_company_signature")==="on"},
   });

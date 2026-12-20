@@ -1,7 +1,7 @@
 import { CompanyLogoForm } from "@/components/company-logo-form";
 import { CompanyForm } from "@/components/company-form";
 import { PageHeader, Surface } from "@/components/ui";
-import { getMissingCompanyDetails } from "@/lib/company-details";
+import { getMissingCompanyDetails, PRIVATE_COMPANY_NAME } from "@/lib/company-details";
 import { getWorkspace } from "@/lib/supabase/workspace";
 
 export default async function CompanyPage() {
@@ -50,7 +50,7 @@ export default async function CompanyPage() {
         <CompanyLogoForm kind="signature" savedLogo={company.signature_data_url}/>
       </Surface>
       <Surface>
-        <p className="mb-4 text-sm text-slate-600">{company.siret_verified_at ? `SIRET vérifié dans le registre public : ${company.siret_legal_name}.` : "SIRET non encore vérifié. Renseignez-le puis enregistrez pour le contrôler."}</p>
+        <p className="mb-4 text-sm text-slate-600">{company.siret_verified_at ? (company.siret_legal_name === PRIVATE_COMPANY_NAME ? "SIRET actif vérifié. Le nom officiel n’est pas diffusé : renseignez vous-même le nom exact de votre entreprise." : `SIRET vérifié dans le registre public : ${company.siret_legal_name}.`) : "SIRET non encore vérifié. Renseignez-le puis enregistrez pour le contrôler."}</p>
         <CompanyForm company={company} />
       </Surface>
     </div>
