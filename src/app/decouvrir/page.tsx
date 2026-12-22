@@ -3,9 +3,21 @@ import Image from "next/image";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { WhatsAppSupport } from "@/components/whatsapp-support";
+import { marketingPages, SITE_URL } from "@/lib/marketing-pages";
 
 const title = "Logiciel de devis et factures pour artisans";
-const description = "DASH FLASH centralise vos devis, factures, clients, rendez-vous et chantiers. Essayez gratuitement pendant 14 jours, sans carte bancaire à l’inscription.";
+const description = "DASH FLASH centralise vos devis, factures, clients, rendez-vous et chantiers sur téléphone et ordinateur. Essayez 14 jours gratuitement, sans carte bancaire à l’inscription.";
+
+// Public brand and software information only; never use account or customer data.
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", "@id": SITE_URL + "/#website", name: "DASH FLASH", alternateName: "DashFlash", url: SITE_URL + "/", inLanguage: "fr-FR", publisher: { "@id": SITE_URL + "/#organization" } },
+    { "@type": "Organization", "@id": SITE_URL + "/#organization", name: "DASH FLASH", url: SITE_URL + "/", logo: { "@type": "ImageObject", url: SITE_URL + "/dash-flash-logo.svg" } },
+    { "@type": "WebPage", "@id": SITE_URL + "/decouvrir#webpage", url: SITE_URL + "/decouvrir", name: title, description, inLanguage: "fr-FR", isPartOf: { "@id": SITE_URL + "/#website" }, mainEntity: { "@id": SITE_URL + "/#application" } },
+    { "@type": "WebApplication", "@id": SITE_URL + "/#application", name: "DASH FLASH", url: SITE_URL + "/decouvrir", description, applicationCategory: "BusinessApplication", operatingSystem: "Web", browserRequirements: "Connexion Internet et navigateur web", inLanguage: "fr-FR", publisher: { "@id": SITE_URL + "/#organization" }, offers: { "@type": "Offer", price: "19.90", priceCurrency: "EUR", url: SITE_URL + "/decouvrir#tarif", description: "Abonnement mensuel, 14 jours d’essai gratuit. Montant et éventuelles taxes précisés avant souscription." } },
+  ],
+};
 
 export const metadata: Metadata = {
   title,
@@ -43,11 +55,13 @@ const secondary = "inline-flex min-h-12 items-center justify-center rounded-xl b
 export default function DiscoveryPage() {
   return (
     <main className="min-h-screen bg-white text-slate-950">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       <header className="border-b border-slate-200">
         <nav aria-label="Navigation principale" className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <Link href="/decouvrir" aria-label="DASH FLASH, accueil"><BrandLogo className="h-10 w-auto" /></Link>
           <div className="flex flex-wrap items-center gap-3 text-sm font-semibold text-slate-700 sm:gap-6">
             <a href="#fonctionnalites" className="hidden hover:text-blue-700 sm:inline">Fonctionnalités</a>
+            <a href="#metiers" className="hover:text-blue-700">Métiers</a>
             <a href="#tarif" className="hover:text-blue-700">Tarif</a>
             <Link href="/connexion" className="rounded-xl border border-slate-300 px-4 py-2.5 text-slate-950 hover:bg-slate-50">Connexion</Link>
           </div>
@@ -59,7 +73,7 @@ export default function DiscoveryPage() {
           <div>
             <p className="font-bold text-blue-700">Pour les artisans et les indépendants</p>
             <h1 className="mt-4 text-4xl font-black leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">Vos devis et factures.<br/><span className="text-blue-700">Toute votre activité.</span></h1>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">DASH FLASH réunit vos clients, vos devis, vos factures et vos chantiers dans un seul espace. Consacrez moins de temps à la gestion et restez concentré sur votre métier.</p>
+            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">DASH FLASH est un logiciel de devis et factures pour artisans. Retrouvez vos clients, vos rendez-vous et vos chantiers dans un seul espace, sur téléphone ou ordinateur. Moins de paperasse, plus de métier.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/connexion#inscription" className={primary}>Essayer gratuitement</Link>
               <Link href="/aide" className={secondary}>Voir la démonstration</Link>
@@ -83,6 +97,20 @@ export default function DiscoveryPage() {
               <h3 className="mt-4 text-lg font-bold">{feature.title}</h3>
               <p className="mt-2 leading-7 text-slate-600">{feature.text}</p>
             </article>
+          ))}
+        </div>
+      </section>
+
+      <section id="metiers" className="mx-auto max-w-6xl scroll-mt-6 px-5 pb-16 sm:px-8">
+        <h2 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">Une gestion adaptée au travail sur le terrain.</h2>
+        <p className="mt-4 max-w-3xl leading-7 text-slate-600">Découvrez des exemples de devis, de rendez-vous et de suivi de chantier selon votre activité.</p>
+        <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {marketingPages.map((page) => (
+            <Link key={page.path} href={page.path} className="rounded-2xl border border-slate-200 p-6 transition-colors hover:border-blue-500 hover:bg-blue-50">
+              <h3 className="text-lg font-bold">{page.navTitle}</h3>
+              <p className="mt-2 leading-7 text-slate-600">{page.title}</p>
+              <span className="mt-4 inline-block font-semibold text-blue-800">Découvrir →</span>
+            </Link>
           ))}
         </div>
       </section>
