@@ -21,6 +21,10 @@ type Table<Row, Insert, Update = Partial<Insert>> = {
 export type Database = {
   public: {
     Tables: {
+      team_members: Table<{user_id:string;company_id:string;display_name:string;email:string;active:boolean;created_at:string}, never, never>;
+      team_invitations: Table<{token:string;company_id:string;email:string;display_name:string;expires_at:string;revoked_at:string|null;consumed_at:string|null;created_at:string}, never, never>;
+      team_assignments: Table<{id:string;company_id:string;employee_id:string;chantier_id:string;title:string;address:string;instructions:string;work_date:string;start_time:string;end_time:string;status:"planned"|"completed"|"cancelled";created_at:string}, never, never>;
+      team_reports: Table<{id:string;company_id:string;assignment_id:string;employee_id:string;body:string;created_at:string}, never, never>;
       document_issuances: Table<
         { id: string; company_id: string; quote_id: string | null; invoice_id: string | null; number: string; invoice_sequence: number | null; issued_at: string; snapshot: Json },
         { id?: string; company_id: string; quote_id?: string | null; invoice_id?: string | null; number: string; invoice_sequence?: number | null; issued_at: string; snapshot: Json }
@@ -320,6 +324,14 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      team_owner_company:{Args:Record<string,never>;Returns:string|null};
+      team_employee_company:{Args:Record<string,never>;Returns:string|null};
+      create_team_invitation:{Args:{p_email:string;p_name:string};Returns:string};
+      revoke_team_invitation:{Args:{p_token:string};Returns:boolean};
+      update_team_member:{Args:{p_user:string;p_name:string;p_active:boolean};Returns:boolean};
+      save_team_assignment:{Args:{p_id:string|null;p_employee:string;p_chantier:string;p_title:string;p_address:string;p_instructions:string;p_date:string;p_start:string;p_end:string};Returns:string};
+      cancel_team_assignment:{Args:{p_id:string};Returns:boolean};
+      submit_team_report:{Args:{p_id:string;p_body:string;p_complete:boolean};Returns:string};
       create_professional_signup_ticket: { Args: { p_email: string; p_siret: string; p_legal_name: string }; Returns: string };
       save_verified_company: { Args: { p_user: string; p_company: string; p_siret: string; p_legal_name: string; p_details: Json }; Returns: string };
       professional_signup_ready: { Args: Record<string, never>; Returns: boolean };

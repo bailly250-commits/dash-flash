@@ -28,6 +28,8 @@ export async function getBillingWorkspace() {
   }
 
   if (!profile) {
+    const employee = await supabase.from("team_members").select("user_id").eq("user_id",user.id).maybeSingle();
+    if (!employee.error && employee.data) redirect("/mon-planning");
     return { status: "profile-missing" as const, supabase };
   }
 

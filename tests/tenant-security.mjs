@@ -14,7 +14,7 @@ try {
  CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  GRANT USAGE ON SCHEMA public,auth TO authenticated,anon,service_role;`);
  const dir=new URL('../supabase/migrations/',import.meta.url);
- const files=(await readdir(dir)).filter(f=>f.endsWith('.sql')).sort();
+ const files=(await readdir(dir)).filter(f=>f.endsWith('.sql') && f < '20261222160000_flash_equipe.sql').sort();
  const verification=files.pop();assert.match(verification,/professional_siret/);
  for(const f of files) await db.exec(await readFile(new URL(f,dir),'utf8'));
  await q("INSERT INTO auth.users VALUES($1,$2::jsonb),($3,$4::jsonb)",[a,JSON.stringify({company_name:"Entreprise A"}),b,JSON.stringify({company_name:"Entreprise B"})]);

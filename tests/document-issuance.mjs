@@ -15,7 +15,7 @@ try {
  CREATE SCHEMA auth; CREATE TABLE auth.users(id uuid PRIMARY KEY, raw_user_meta_data jsonb);
  CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  GRANT USAGE ON SCHEMA public,auth TO authenticated,anon,service_role;`);
- const dir=new URL('../supabase/migrations/',import.meta.url),files=(await readdir(dir)).filter(f=>f.endsWith('.sql')).sort();
+ const dir=new URL('../supabase/migrations/',import.meta.url),files=(await readdir(dir)).filter(f=>f.endsWith('.sql') && f < '20261222160000_flash_equipe.sql').sort();
  const issuanceIndex=files.indexOf('20261219224500_document_issuance.sql');assert.ok(issuanceIndex>=0);
  for (const f of files.slice(0,issuanceIndex)) await db.exec(await readFile(new URL(f,dir),'utf8'));
  await q('INSERT INTO auth.users VALUES ($1,$2),($3,$4)',[A,JSON.stringify({company_name:'Atelier A'}),B,JSON.stringify({company_name:'Atelier B'})]);

@@ -15,7 +15,7 @@ try {
  CREATE SCHEMA auth; CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb);
  CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  GRANT USAGE ON SCHEMA public,auth TO authenticated,anon,service_role;`);
- const files=(await readdir(dir)).filter(f=>f.endsWith(".sql")).sort();
+ const files=(await readdir(dir)).filter(f=>f.endsWith(".sql") && f < "20261222160000_flash_equipe.sql").sort();
  const migration=files.pop();assert.match(migration,/professional_siret/);
  for(const f of files)await db.exec(await readFile(new URL(f,dir),"utf8"));
  await insert(A,"old@example.invalid",{company_name:"Legacy"});

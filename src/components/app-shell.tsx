@@ -24,7 +24,8 @@ export function AppShell({ children, canAccess }: { children: React.ReactNode; c
             </button>
           </form></div>
         </div>
-        <div className="mx-auto grid max-w-6xl grid-cols-[auto_1fr] items-stretch gap-2 px-3 pb-3 sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:px-5">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 items-stretch gap-2 px-3 pb-3 sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:px-5">
+          {canAccess && <Link href="/equipe" prefetch={false} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-800 px-3 text-center text-xs font-semibold text-white sm:px-4 sm:text-sm">Flash Équipe</Link>}
           <Link href="/aide" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-2 text-center text-xs font-semibold text-slate-700 sm:px-3 sm:text-sm">Mode d’emploi</Link>
           <WhatsAppSupport className="text-center leading-tight" />
         </div>
