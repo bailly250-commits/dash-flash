@@ -10,7 +10,7 @@ const file = new URL("../src/app/mot-de-passe-oublie/actions.ts", import.meta.ur
 test("password recovery uses a one-time recovery token, not an existing session", async () => {
   const calls = [];
   let invalidToken = true;
-  let updateError = false;
+  let updateError = null;
   let requestError = false;
   const auth = {
     async resetPasswordForEmail(email) {
@@ -24,7 +24,7 @@ test("password recovery uses a one-time recovery token, not an existing session"
     },
     async updateUser(params) {
       calls.push(["update", params]);
-      return { error: updateError ? { code: "weak_password" } : null };
+      return { error: updateError ? { code: updateError } : null };
     },
     async signOut(params) {
       calls.push(["logout", params]);
@@ -72,11 +72,16 @@ test("password recovery uses a one-time recovery token, not an existing session"
   assert.deepEqual(calls, [["verify", { token_hash, type: "recovery" }]]);
   calls.length = 0;
   invalidToken = false;
-  updateError = true;
+  updateError = "weak_password";
   assert.ok((await changeForgottenPassword({}, validForm)).error);
   assert.deepEqual(calls, [["verify", { token_hash, type: "recovery" }], ["update", { password }], ["logout", { scope: "local" }]]);
   calls.length = 0;
-  updateError = false;
+  updateError = "same_password";
+  const reusedPassword = await changeForgottenPassword({}, validForm);
+  assert.equal(reusedPassword.error, "Ce mot de passe est identique à votre ancien mot de passe. Demandez un nouveau lien, puis choisissez un mot de passe différent.");
+  assert.deepEqual(calls, [["verify", { token_hash, type: "recovery" }], ["update", { password }], ["logout", { scope: "local" }]]);
+  calls.length = 0;
+  updateError = null;
   await assert.rejects(changeForgottenPassword({}, validForm), /REDIRECT:\/connexion\?motdepasse=modifie/);
   assert.deepEqual(calls, [["verify", { token_hash, type: "recovery" }], ["update", { password }], ["logout", { scope: "global" }]]);
 });

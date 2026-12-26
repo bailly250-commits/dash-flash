@@ -62,6 +62,9 @@ export async function changeForgottenPassword(
   if (changed.error) {
     console.warn("Password recovery update failed", changed.error.code ?? changed.error.status);
     await client.auth.signOut({ scope: "local" });
+    if (changed.error.code === "same_password") {
+      return { error: "Ce mot de passe est identique à votre ancien mot de passe. Demandez un nouveau lien, puis choisissez un mot de passe différent." };
+    }
     return { error: "Le mot de passe n’a pas pu être modifié. Demandez un nouveau lien et choisissez un mot de passe différent." };
   }
 
