@@ -38,4 +38,29 @@ with sync_playwright() as pw:
         regime.select_option("franchise")
         expect(page.get_by_text("Renseignez le véritable numéro de TVA",exact=False)).to_have_count(0)
         print(path + ": régime vérifié sur taux sauvegardés, action 0 %, enregistrement réel côté Next.js avec base fictive, pas d’émission.")
+    # Public signup and employee join: both legal checkboxes are mandatory and
+    # unchecked by default; no request is submitted to real services.
+    public=browser.new_context(viewport={"width":390,"height":844})
+    pg=public.new_page()
+    for path in ["/connexion#inscription","/rejoindre?token=11111111-1111-4111-8111-111111111111"]:
+        pg.goto("http://127.0.0.1:3985"+path)
+        for field in ["legal_terms","legal_privacy"]:
+            check=pg.locator('input[name="'+field+'"]')
+            expect(check).to_have_count(1)
+            assert not check.is_checked()
+            assert check.evaluate("(el)=>el.required && !el.validity.valid")
+            check.check()
+            assert check.evaluate("(el)=>el.validity.valid")
+    for width in [320,390,768]:
+        pg.set_viewport_size({"width":width,"height":844})
+        pg.goto("http://127.0.0.1:3985/aide/assistant")
+        pg.get_by_label("Votre question sur DASH FLASH").fill("Comment joindre des photos ?")
+        pg.get_by_role("button",name="Rechercher dans l’aide").click()
+        expect(pg.get_by_text("jusqu’à cinq photos",exact=False)).to_be_visible()
+        assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth+1")
+    pg.get_by_label("Votre question sur DASH FLASH").fill("astronomie cosmologie")
+    pg.get_by_role("button",name="Rechercher dans l’aide").click()
+    expect(pg.get_by_text("Aucune réponse exacte trouvée")).to_be_visible()
+    print("Inscription : cases obligatoires non cochées ; aide interactive : réponse pertinente, repli et 3 largeurs OK.")
+    public.close()
     browser.close()

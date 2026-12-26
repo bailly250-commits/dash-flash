@@ -1,3 +1,4 @@
+import {LegalLinks} from "@/components/legal-links";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
@@ -16,6 +17,7 @@ const steps = [
   { title: "Suivez vos factures et encaissements", detail: "Ouvrez Argent pour créer une facture, préciser sa date d’échéance et enregistrer les paiements reçus. Retrouvez les sommes restant à récupérer.", href: "/argent/nouveau", button: "Créer une facture" },
   { title: "Planifiez vos rendez-vous", detail: "Dans Agenda, créez un rendez-vous en choisissant le client, le jour, l’heure et l’adresse d’intervention.", href: "/agenda/nouveau", button: "Créer un rendez-vous" },
   { title: "Organisez vos projets et chantiers", detail: "Dans Chantiers, créez un chantier associé à un client. Suivez son statut, son avancement, ses dates et ses tâches.", href: "/chantiers/nouveau", button: "Créer un chantier" },
+  { title: "Organisez votre équipe", detail: "Dans Flash Équipe, invitez vos salariés, planifiez leurs interventions et retrouvez les comptes rendus et photos transmis depuis leur planning.", href: "/equipe", button: "Ouvrir Flash Équipe" },
   { title: "Pilotez votre activité", detail: "La page Flash regroupe les actions prioritaires, notamment les relances, les factures à suivre et vos rendez-vous. La rubrique Abonnement vous permet de gérer votre formule.", href: "/", button: "Ouvrir Flash" },
 ];
 
@@ -32,8 +34,8 @@ export default function HelpPage() {
             <div>
               <p className="mb-3 text-sm font-semibold text-sky-300">PRISE EN MAIN</p>
               <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Comment utiliser Dash Flash ?</h1>
-              <p className="mt-4 max-w-md text-base leading-7 text-slate-200">Découvrez les principales fonctionnalités, de votre premier client au suivi de vos chantiers.</p>
-              <p className="mt-4 text-sm text-slate-300">Démonstration avec des données fictives. Vidéo sous-titrée, sans son.</p>
+              <p className="mt-4 max-w-md text-base leading-7 text-slate-200">Découvrez les principales fonctionnalités, de votre premier client au suivi des interventions de votre équipe.</p>
+              <p className="mt-4 text-sm text-slate-300">Démonstration avec des données fictives. Vidéo avec textes explicatifs et musique.</p>
               <div className="mt-6"><WhatsAppSupport /></div>
             </div>
             <video
@@ -70,8 +72,9 @@ export default function HelpPage() {
         <section className="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
           <h2 className="text-lg font-bold text-slate-950">Besoin d’aide ?</h2>
           <p className="my-3 text-sm leading-6 text-slate-700">Contactez le service technique sur WhatsApp. Décrivez le problème rencontré sans envoyer de mot de passe ni de coordonnées bancaires.</p>
-          <WhatsAppSupport />
+          <div className="flex flex-wrap gap-3"><Link href="/aide/assistant" className="inline-flex min-h-11 items-center rounded-xl bg-blue-800 px-4 font-semibold text-white">Assistant d’aide</Link><WhatsAppSupport /></div>
         </section>
+        <footer className="mt-8"><LegalLinks/></footer>
       </div>
     </main>
   );

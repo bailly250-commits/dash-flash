@@ -1,3 +1,4 @@
+import {LegalLinks} from "@/components/legal-links";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getSupabaseConfigurationIssue } from "@/lib/supabase/env";
@@ -97,7 +98,7 @@ export default async function ConnectionPage({
         ) : null}
         <div className="mt-7 border-t border-slate-200 pt-5">
           <Link href="/aide" className="mb-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 px-4 text-sm font-semibold text-blue-800">Découvrir Dash Flash · Mode d’emploi</Link>
-          <WhatsAppSupport className="w-full" />
+          <WhatsAppSupport className="w-full" /><div className="mt-4"><LegalLinks/></div>
         </div>
       </section>
     </main>

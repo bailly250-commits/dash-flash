@@ -1,5 +1,6 @@
 "use server";
 
+import {LEGAL_VERSION,legalAcknowledged,legalSignupAllowed} from "@/lib/legal";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getBillingWorkspaceForAction } from "@/lib/supabase/workspace";
@@ -105,6 +106,10 @@ export async function startCheckoutAction(formData: FormData) {
   if (formData?.get("professional_use") !== "yes") {
     redirect("/abonnement?erreur=professionnel");
   }
+
+  if(!legalAcknowledged(formData)||!legalSignupAllowed())redirect("/abonnement?erreur=conditions");
+  const accepted=await workspace.supabase.rpc("record_checkout_legal_acceptance",{p_version:LEGAL_VERSION});
+  if(accepted.error||accepted.data!==true)redirect("/abonnement?erreur=conditions");
 
   const secret = process.env.STRIPE_SECRET_KEY?.trim();
   const price = process.env.STRIPE_PRICE_ID?.trim();

@@ -59,6 +59,18 @@ try {
     assert.ok([302, 307, 308].includes(response.status), path + " remains protected");
     assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);
   }
+  for(const path of ["/mentions-legales","/conditions-utilisation","/conditions-vente","/confidentialite","/aide/assistant","/gestion-achats-fournitures-artisans"]){
+    const res=await get(path);assert.equal(res.status,200,path);
+    const html=await res.text();assert.match(html,/<h1(?:\s|>)/,path);
+    if(path==="/conditions-vente")assert.match(html,/19,90/);
+    if(path==="/mentions-legales")assert.match(html,/avant ouverture commerciale/);
+    if(path==="/aide/assistant"){assert.match(html,/Questions fréquentes/);assert.doesNotMatch(html,/Poser la question à l’IA/);}
+    if(path==="/gestion-achats-fournitures-artisans"){assert.match(html,/Rexel/);assert.match(html,/Leroy Merlin/);assert.match(html,/La Plateforme du Bâtiment/);assert.match(html,/aucun partenariat/);assert.ok(sitemap.includes(path));}
+  }
+  for(const path of ["/conditions-utilisation","/conditions-vente","/confidentialite","/mentions-legales","/gestion-achats-fournitures-artisans"])assert.ok(landing.includes('href="'+path+'"'),"vitrine link "+path);
+  const api=await fetch(base+"/api/aide/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:"devis",consent:true})});
+  assert.equal(api.status,503,"optional external AI disabled");
+  console.log("Juridique, assistant d’aide (FAQ locale), page fournisseurs et API IA inactive : OK.");
   console.log("SEO local OK : 5 pages publiques, titres/canonicals uniques, données structurées, sitemap, liens internes, redirection et 5 accès privés protégés.");
 } finally {
   server.kill();

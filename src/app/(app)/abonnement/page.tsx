@@ -1,3 +1,4 @@
+import {LegalCheckboxes} from "@/components/legal-checkboxes";
 import { startCheckoutAction, openBillingPortalAction } from "@/app/actions/billing";
 import { PageHeader, StatusBadge, Surface } from "@/components/ui";
 import { hasCurrentSubscriptionAccess } from "@/lib/subscription-access";
@@ -50,6 +51,7 @@ export default async function AbonnementPage({
   ]);
 
   const errors: Record<string, string> = {
+  conditions:"Acceptez les conditions et vérifiez que les informations juridiques sont validées.",
     acces: "Votre accès aux outils est suspendu. Activez ou régularisez votre abonnement pour continuer.",
     existant: "Un abonnement Stripe existe déjà. Gérez-le dans le portail client pour éviter une double souscription.",
     configuration: "Le paiement n’est pas encore configuré. Les variables Stripe et l’URL publique doivent être ajoutées à Vercel.",
@@ -184,6 +186,7 @@ export default async function AbonnementPage({
                 <input required type="checkbox" name="professional_use" value="yes" className="mt-1 h-5 w-5 shrink-0 accent-blue-800" />
                 <span>Je souscris dans le cadre de mon activité professionnelle.</span>
               </label>
+              <LegalCheckboxes checkout/>
               <button className="min-h-12 w-full rounded-xl bg-blue-800 px-4 font-semibold text-white">
                 {subscription?.stripe_customer_id
                   ? "Activer / renouveler mon abonnement"

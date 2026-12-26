@@ -1,5 +1,6 @@
 "use server";
 
+import { LEGAL_VERSION,legalAcknowledged,legalSignupAllowed } from "@/lib/legal";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { textField } from "@/lib/format";
@@ -55,6 +56,9 @@ export async function signUpAction(
     return { error: "Confirmez que vous créez ce compte pour votre activité professionnelle." };
   }
 
+  if (!legalAcknowledged(formData)) return {error:"Acceptez les conditions et prenez connaissance de la confidentialité."};
+  if (!legalSignupAllowed()) return {error:"Les inscriptions ne sont pas encore ouvertes. Revenez après la validation des informations juridiques."};
+
   const origin = (await headers()).get("origin");
   if (!origin) {
     return { error: "Impossible de déterminer l’adresse de retour sécurisée." };
@@ -72,7 +76,7 @@ export async function signUpAction(
     email,
     password,
     options: {
-      data: { company_name: verified.legalName, professional_use: true, professional_signup_ticket: ticket },
+      data: { company_name: verified.legalName, professional_use: true, professional_signup_ticket: ticket, legal_terms_version:LEGAL_VERSION, legal_privacy_version:LEGAL_VERSION },
       emailRedirectTo: new URL("/auth/callback", origin).toString(),
     },
   });

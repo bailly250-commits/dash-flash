@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
       ],
     }];
   },
+  experimental: { serverActions: { bodySizeLimit: "3mb" } },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

@@ -1,0 +1,19 @@
+"use client";
+import {useState} from "react";
+import Link from "next/link";
+import {faq,findFaq} from "@/lib/help-faq";
+export function HelpAssistant({enabled}:{enabled:boolean}){
+ const [question,setQuestion]=useState(""),[selected,setSelected]=useState<(typeof faq)[number]|null>(null),[searched,setSearched]=useState(false),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[answer,setAnswer]=useState(""),[error,setError]=useState("");
+ const search=(q:string)=>{setSelected(findFaq(q));setSearched(true);setAnswer("");setError("");};
+ async function ask(){setBusy(true);setError("");setAnswer("");try{const res=await fetch("/api/aide/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question,consent})});const data=await res.json();if(!res.ok)throw new Error(data.error||"Service indisponible.");setAnswer(data.answer);}catch(e){setError(e instanceof Error?e.message:"Service indisponible.");}finally{setBusy(false);}}
+ return <div className="space-y-5">
+ <form onSubmit={e=>{e.preventDefault();search(question);}} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+ <label htmlFor="question" className="block font-bold">Votre question sur DASH FLASH</label>
+ <textarea id="question" required maxLength={600} rows={3} value={question} onChange={e=>{setQuestion(e.target.value);setSelected(null);setSearched(false);setAnswer("");setError("");setConsent(false);}} placeholder="Ex. Comment joindre une photo à mon compte rendu ?" className="w-full rounded-xl border border-slate-300 p-3"/>
+ <button className="min-h-12 w-full rounded-xl bg-blue-800 px-3 font-semibold text-white">Rechercher dans l’aide</button>
+ </form>
+ {searched&&<section aria-live="polite" className="rounded-2xl border border-blue-200 bg-blue-50 p-4"><h2 className="font-bold">{selected?selected.question:"Aucune réponse exacte trouvée"}</h2><p className="mt-2 text-sm leading-6">{selected?.answer??"Choisissez un sujet ci-dessous ou contactez l’assistance. Je préfère ne pas vous donner de réponse incertaine."}</p>{selected&&<Link href={selected.href} className="mt-3 inline-flex min-h-11 items-center font-semibold text-blue-800 underline">{selected.label}</Link>}</section>}
+ {enabled&&<section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4"><h2 className="font-bold">Poser la question à l’IA</h2><p className="text-sm text-slate-600">Facultatif, réservé aux comptes connectés. Ne mentionnez aucune donnée personnelle ou confidentielle. Les réponses peuvent être inexactes.</p><label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} className="mt-1 h-5 w-5"/><span>J’accepte que ma question soit transmise au fournisseur OpenAI. <Link href="/confidentialite" className="underline">Confidentialité</Link></span></label><button type="button" disabled={!consent||!question.trim()||busy} onClick={ask} className="min-h-12 w-full rounded-xl bg-slate-900 px-4 font-semibold text-white disabled:opacity-50">{busy?"Recherche…":"Demander à l’IA"}</button>{error&&<p role="alert" className="text-sm text-red-800">{error}</p>}{answer&&<p aria-live="polite" className="whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-sm leading-6">{answer}</p>}</section>}
+ <section className="space-y-2"><h2 className="text-lg font-bold">Questions fréquentes</h2>{faq.map(item=><button type="button" key={item.id} onClick={()=>{setQuestion(item.question);setSelected(item);setSearched(true);setAnswer("");setError("");setConsent(false);window.scrollTo({top:0,behavior:"smooth"});}} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2 text-left text-sm font-semibold text-slate-800">{item.question}<span aria-hidden="true">›</span></button>)}</section>
+ </div>;
+}

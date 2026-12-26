@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import ts from "typescript";
+import * as legal from "../src/lib/legal.ts";
 import * as stripeMode from "../src/lib/stripe-mode.ts";
 import * as checkoutTrial from "../src/lib/checkout-trial.ts";
 
@@ -18,7 +19,9 @@ test("checkout only creates a session for an authorized company and verified pri
   mod.paths = Module._nodeModulePaths(new URL("..",import.meta.url).pathname);
   let profile = { status:"canceled", stripe_customer_id:null, stripe_subscription_id:null };
   const companyId = "11111111-1111-4111-8111-111111111111";
+  let acceptanceOk=true;
   const supabase = {
+    async rpc(name,args){assert.equal(name,"record_checkout_legal_acceptance");assert.equal(args.p_version,legal.LEGAL_VERSION);return {data:acceptanceOk,error:null};},
     from(table) {
       return {
         select() {return this;},
@@ -32,6 +35,7 @@ test("checkout only creates a session for an authorized company and verified pri
   let loggedIn = true;
   const defaultRequire = mod.require.bind(mod);
   mod.require = name => {
+    if(name==="@/lib/legal") return {...legal,legalSignupAllowed:()=>true};
     if(name==="@/lib/stripe-mode") return stripeMode;
     if(name==="@/lib/checkout-trial") return checkoutTrial;
     if(name==="@/lib/supabase/workspace") return {getBillingWorkspaceForAction:async()=>loggedIn?workspace:{error:"auth"}};
@@ -70,6 +74,10 @@ test("checkout only creates a session for an authorized company and verified pri
   declaration.set("professional_use", "yes");
   try {
     await assert.rejects(startCheckoutAction(new FormData()),/REDIRECT:\/abonnement\?erreur=professionnel/);
+    assert.deepEqual(calls,[]);
+    await assert.rejects(startCheckoutAction(declaration),/erreur=conditions/);
+    declaration.set("legal_terms","yes");declaration.set("legal_privacy","yes");
+    acceptanceOk=false;await assert.rejects(startCheckoutAction(declaration),/erreur=conditions/);acceptanceOk=true;
     assert.deepEqual(calls,[]);
     await assert.rejects(startCheckoutAction(declaration),/REDIRECT:https:\/\/checkout.stripe.com\/fake/);
     assert.deepEqual(calls,["/v1/prices/price_fake","/v1/checkout/sessions"]);calls.length=0;

@@ -1,3 +1,4 @@
+import {LegalLinks} from "@/components/legal-links";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -115,6 +116,7 @@ export default function DiscoveryPage() {
         </div>
       </section>
 
+      <section className="mx-auto max-w-6xl px-5 pb-12 sm:px-8"><Link href="/gestion-achats-fournitures-artisans" className="block rounded-2xl border border-blue-200 bg-blue-50 p-5 text-blue-950"><span className="font-bold">Matériel, fournitures et devis</span><p className="mt-1 text-sm leading-6">Découvrez comment chiffrer vos achats de matériel et organiser vos chantiers, quel que soit votre fournisseur. →</p></Link></section>
       <section id="tarif" className="scroll-mt-6 border-y border-slate-200 bg-slate-50">
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 py-14 sm:px-8 md:grid-cols-2 lg:gap-16">
           <div>
@@ -142,7 +144,7 @@ export default function DiscoveryPage() {
       <footer className="border-t border-slate-200">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-6 text-sm text-slate-600 sm:px-8">
           <span className="font-bold text-slate-950">DASH FLASH</span>
-          <div className="flex flex-wrap gap-5"><Link href="/connexion">Connexion</Link><Link href="/aide">Aide</Link><a href="#tarif">Tarif</a></div>
+          <LegalLinks/>
         </div>
       </footer>
     </main>

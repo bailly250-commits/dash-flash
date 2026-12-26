@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import {LegalCheckboxes} from "@/components/legal-checkboxes";
 import { signInAction, signUpAction } from "@/app/auth/actions";
 
 function FormError({ message }: { message?: string }) {
@@ -97,6 +98,7 @@ export function SignUpForm() {
         <input required type="checkbox" name="professional_use" value="yes" className="mt-1 h-5 w-5 shrink-0 accent-blue-800" />
         <span>Je crée ce compte dans le cadre de mon activité professionnelle.</span>
       </label>
+      <LegalCheckboxes/>
       <FormError message={state.error} />
       <AuthSubmit pending={pending} label={pending ? "Création…" : "Créer mon espace"} />
     </form>

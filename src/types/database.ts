@@ -21,9 +21,12 @@ type Table<Row, Insert, Update = Partial<Insert>> = {
 export type Database = {
   public: {
     Tables: {
+      legal_acceptances: Table<{user_id:string;version:string;context:string;accepted_at:string}, never, never>;
+      help_ai_daily_usage: Table<{user_id:string;day:string;requests:number},never,never>;
       team_members: Table<{user_id:string;company_id:string;display_name:string;email:string;active:boolean;created_at:string}, never, never>;
       team_invitations: Table<{token:string;company_id:string;email:string;display_name:string;expires_at:string;revoked_at:string|null;consumed_at:string|null;created_at:string}, never, never>;
       team_assignments: Table<{id:string;company_id:string;employee_id:string;chantier_id:string;title:string;address:string;instructions:string;work_date:string;start_time:string;end_time:string;status:"planned"|"completed"|"cancelled";created_at:string}, never, never>;
+      team_report_photos: Table<{id:string;company_id:string;report_id:string;employee_id:string;assignment_id:string;storage_path:string;category:string;position:number;created_at:string}, never, never>;
       team_reports: Table<{id:string;company_id:string;assignment_id:string;employee_id:string;body:string;created_at:string}, never, never>;
       document_issuances: Table<
         { id: string; company_id: string; quote_id: string | null; invoice_id: string | null; number: string; invoice_sequence: number | null; issued_at: string; snapshot: Json },
@@ -331,6 +334,9 @@ export type Database = {
       update_team_member:{Args:{p_user:string;p_name:string;p_active:boolean};Returns:boolean};
       save_team_assignment:{Args:{p_id:string|null;p_employee:string;p_chantier:string;p_title:string;p_address:string;p_instructions:string;p_date:string;p_start:string;p_end:string};Returns:string};
       cancel_team_assignment:{Args:{p_id:string};Returns:boolean};
+      record_checkout_legal_acceptance:{Args:{p_version:string};Returns:boolean};
+      reserve_help_ai_request:{Args:Record<PropertyKey,never>;Returns:boolean};
+      submit_team_report_with_photos:{Args:{p_id:string;p_body:string;p_complete:boolean;p_paths:string[];p_categories:string[]};Returns:string};
       submit_team_report:{Args:{p_id:string;p_body:string;p_complete:boolean};Returns:string};
       create_professional_signup_ticket: { Args: { p_email: string; p_siret: string; p_legal_name: string }; Returns: string };
       save_verified_company: { Args: { p_user: string; p_company: string; p_siret: string; p_legal_name: string; p_details: Json }; Returns: string };
