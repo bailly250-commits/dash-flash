@@ -6,8 +6,8 @@ import { BrandLogo } from "@/components/brand-logo";
 import { WhatsAppSupport } from "@/components/whatsapp-support";
 import { marketingPages, SITE_URL } from "@/lib/marketing-pages";
 
-const title = "Logiciel de devis et factures pour artisans";
-const description = "DASH FLASH centralise vos devis, factures, clients, rendez-vous et chantiers sur téléphone et ordinateur. Essayez 14 jours gratuitement, sans carte bancaire à l’inscription.";
+const title = "Logiciel de devis et factures pour artisans et indépendants";
+const description = "Devis et factures pour artisans, auto-entrepreneurs et prestataires de services. Gérez clients, rendez-vous et règlements. 14 jours d’essai gratuit.";
 
 // Public brand and software information only; never use account or customer data.
 const structuredData = {
@@ -74,7 +74,7 @@ export default function DiscoveryPage() {
           <div>
             <p className="font-bold text-blue-700">Pour les artisans et les indépendants</p>
             <h1 className="mt-4 text-4xl font-black leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">Vos devis et factures.<br/><span className="text-blue-700">Toute votre activité.</span></h1>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">DASH FLASH est un logiciel de devis et factures pour artisans. Retrouvez vos clients, vos rendez-vous et vos chantiers dans un seul espace, sur téléphone ou ordinateur. Moins de paperasse, plus de métier.</p>
+            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">DASH FLASH est un logiciel de devis et factures pour artisans, auto-entrepreneurs et prestataires de services. Retrouvez vos clients, vos rendez-vous et vos projets dans un seul espace, sur téléphone ou ordinateur. Moins de paperasse, plus de métier.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/connexion#inscription" className={primary}>Essayer gratuitement</Link>
               <Link href="/aide" className={secondary}>Voir la démonstration</Link>
@@ -103,8 +103,8 @@ export default function DiscoveryPage() {
       </section>
 
       <section id="metiers" className="mx-auto max-w-6xl scroll-mt-6 px-5 pb-16 sm:px-8">
-        <h2 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">Une gestion adaptée au travail sur le terrain.</h2>
-        <p className="mt-4 max-w-3xl leading-7 text-slate-600">Découvrez des exemples de devis, de rendez-vous et de suivi de chantier selon votre activité.</p>
+        <h2 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">Une gestion adaptée à votre métier.</h2>
+        <p className="mt-4 max-w-3xl leading-7 text-slate-600">Découvrez des exemples concrets de devis, de rendez-vous et de suivi de vos interventions selon votre activité.</p>
         <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {marketingPages.map((page) => (
             <Link key={page.path} href={page.path} className="rounded-2xl border border-slate-200 p-6 transition-colors hover:border-blue-500 hover:bg-blue-50">

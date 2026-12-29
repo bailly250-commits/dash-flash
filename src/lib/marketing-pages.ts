@@ -91,4 +91,154 @@ export const chantierPage: MarketingPage = {
   ],
 };
 
-export const marketingPages = [electricianPage, plumberPage, chantierPage];
+export const microEntrepreneurPage: MarketingPage = {
+  "path": "/logiciel-devis-facture-auto-entrepreneur",
+  "navTitle": "Auto-entrepreneurs",
+  "title": "Logiciel de devis et factures pour auto-entrepreneurs",
+  "description": "Créez vos devis et factures PDF, retrouvez vos clients et suivez les règlements depuis votre téléphone. DASH FLASH : 14 jours d’essai gratuit.",
+  "eyebrow": "Micro-entreprises et indépendants en France",
+  "heading": "Vos devis, vos factures et vos clients, même en déplacement.",
+  "intro": "Quand on travaille à son compte, une heure passée à reconstituer ses documents est une heure de moins pour ses clients. DASH FLASH rassemble la préparation des devis, les factures, les échéances et les rendez-vous dans une application web. Utilisez-la depuis votre téléphone ou votre ordinateur, sans avoir à refaire un tableau pour chaque client.",
+  "workflowTitle": "De votre première demande à votre prochain règlement",
+  "workflow": [
+    {
+      "title": "Enregistrez le client",
+      "text": "Préparez une fiche client avec ses coordonnées. Retrouvez-la lorsque vous créez une proposition ou planifiez une prestation."
+    },
+    {
+      "title": "Chiffrez votre offre",
+      "text": "Décrivez précisément chaque prestation, sa quantité et son prix. Contrôlez les totaux et renseignez le taux de TVA applicable à votre activité."
+    },
+    {
+      "title": "Préparez le devis PDF",
+      "text": "Vérifiez votre proposition, exportez le document et suivez son statut dans le Radar Devis. Organisez votre relance si le client n’a pas répondu."
+    },
+    {
+      "title": "Suivez vos factures",
+      "text": "Dans Argent, établissez la facture, indiquez son échéance et enregistrez les règlements reçus. Repérez les sommes restant à récupérer."
+    }
+  ],
+  "exampleTitle": "Exemple : une intervention indépendante facturée au forfait",
+  "example": "Une prestation fictive de configuration informatique à 180 € HT et une séance d’accompagnement à 70 € HT donnent un total de 250 € HT. Vous pouvez distinguer ces deux lignes pour expliquer votre offre au client. Ce montant est un exemple de calcul, pas un tarif conseillé.",
+  "tips": [
+    "Préparez une fiche client dès la première demande pour éviter de ressaisir ses coordonnées.",
+    "Précisez le périmètre et les limites de chaque prestation avant d’envoyer un devis.",
+    "Contrôlez chaque échéance et les paiements réellement reçus ; le suivi DASH FLASH ne remplace pas vos obligations déclaratives."
+  ],
+  "questions": [
+    {
+      "question": "DASH FLASH est-il réservé aux artisans du bâtiment ?",
+      "answer": "Non. Les fonctionnalités de devis, factures, clients et agenda peuvent également être utilisées par des indépendants et prestataires de services professionnels en France, avec un SIRET actif."
+    },
+    {
+      "question": "Puis-je essayer avant de payer ?",
+      "answer": "Oui. L’essai dure 14 jours, sans carte bancaire à l’inscription. La formule professionnelle est proposée à 19,90 € par mois ; le montant et les éventuelles taxes sont affichés avant souscription."
+    },
+    {
+      "question": "Est-ce un logiciel de comptabilité ou de déclaration fiscale ?",
+      "answer": "Non. DASH FLASH organise votre activité et vos documents commerciaux. Il ne remplace ni votre comptabilité ni vos déclarations."
+    }
+  ]
+};
+
+export const servicePage: MarketingPage = {
+  "path": "/logiciel-devis-facture-prestataire-service",
+  "navTitle": "Prestataires de services",
+  "title": "Logiciel de devis et factures pour prestataires de services",
+  "description": "Suivez vos missions, devis PDF, rendez-vous et règlements avec DASH FLASH, sur téléphone et ordinateur. Pour les prestataires professionnels.",
+  "eyebrow": "Prestataires de services, consultants et techniciens indépendants",
+  "heading": "Du devis de prestation à la fin de mission, gardez le fil.",
+  "intro": "Une mission peut commencer par un rendez-vous de cadrage, se poursuivre par plusieurs journées de travail puis se terminer par une facture. Pour les prestataires de services qui jonglent entre plusieurs clients, DASH FLASH réunit les coordonnées, le planning et les documents commerciaux dans le même espace. Vous restez libre de fixer vos prix au forfait, à l’heure ou à la journée.",
+  "workflowTitle": "Organisez une mission de service en quatre étapes",
+  "workflow": [
+    {
+      "title": "Identifiez la demande",
+      "text": "Créez le client et notez les éléments utiles. Planifiez un rendez-vous de cadrage dans l’agenda."
+    },
+    {
+      "title": "Chiffrez le périmètre de la mission",
+      "text": "Distinguez le travail principal, les déplacements ou les options convenues. Saisissez les quantités et prix correspondant à l’offre réellement proposée."
+    },
+    {
+      "title": "Pilotez les étapes",
+      "text": "Suivez le statut du devis et, pour une mission en plusieurs étapes, utilisez les tâches de la rubrique Chantiers pour noter l’avancement."
+    },
+    {
+      "title": "Clôturez la mission",
+      "text": "Établissez votre facture avec les éléments facturés, indiquez l’échéance et enregistrez les règlements constatés."
+    }
+  ],
+  "exampleTitle": "Exemple de devis pour une mission de conseil",
+  "example": "Une mission fictive comprend une journée d’analyse à 450 € HT, une demi-journée de restitution à 225 € HT et un déplacement forfaitaire de 40 € HT. Le total est de 715 € HT. Ces montants illustrent la présentation d’un devis, sans constituer des recommandations tarifaires.",
+  "tips": [
+    "Indiquez les livrables attendus et les prestations exclues pour limiter les malentendus.",
+    "Ne confondez pas échéance de paiement et date de fin de mission.",
+    "Retrouvez les devis qui attendent une réponse plutôt que de perdre le contact avec vos prospects."
+  ],
+  "questions": [
+    {
+      "question": "Puis-je facturer une mission au forfait ou à l’heure ?",
+      "answer": "Oui. Vous choisissez les désignations, quantités et prix unitaires de vos lignes de devis et de factures."
+    },
+    {
+      "question": "Puis-je organiser des rendez-vous chez différents clients ?",
+      "answer": "Oui. Vous pouvez enregistrer plusieurs rendez-vous, chacun avec son client, sa date et son adresse."
+    },
+    {
+      "question": "Puis-je utiliser DASH FLASH sur plusieurs types de missions ?",
+      "answer": "Oui. Les fonctions clients, devis, factures et planning s’adaptent à des prestations différentes. Il ne s’agit pas d’un logiciel spécialisé de gestion de projet complexe."
+    }
+  ]
+};
+
+export const cleaningPage: MarketingPage = {
+  "path": "/logiciel-devis-facture-entreprise-nettoyage",
+  "navTitle": "Entreprises de nettoyage",
+  "title": "Logiciel de devis et factures pour entreprises de nettoyage",
+  "description": "Préparez vos devis de nettoyage, suivez vos interventions, vos clients et vos factures dans DASH FLASH. Essai gratuit de 14 jours.",
+  "eyebrow": "Professionnels du nettoyage et de l’entretien",
+  "heading": "Vos devis de nettoyage et vos passages clients au même endroit.",
+  "intro": "Entre un nettoyage de fin de chantier, l’entretien de bureaux et une intervention ponctuelle dans un commerce, les prestations ne se chiffrent pas de la même façon. DASH FLASH vous aide à préparer des devis détaillés, à retrouver les lieux d’intervention, à planifier les passages et à suivre les factures correspondantes.",
+  "workflowTitle": "Préparez et suivez vos prestations de nettoyage",
+  "workflow": [
+    {
+      "title": "Recensez les besoins du client",
+      "text": "Enregistrez le client et organisez une visite des lieux. Déterminez les surfaces, la fréquence et les prestations demandées avant de chiffrer."
+    },
+    {
+      "title": "Détaillez le devis",
+      "text": "Séparez par exemple nettoyage des sols, vitres, sanitaires et remise en état. Chiffrez selon vos propres unités, prix et quantités."
+    },
+    {
+      "title": "Planifiez vos passages",
+      "text": "Créez les rendez-vous dans l’agenda avec les adresses et heures convenues. Pour les interventions longues, utilisez le suivi des tâches."
+    },
+    {
+      "title": "Suivez les factures et paiements",
+      "text": "Établissez vos factures dans Argent selon les prestations réalisées, puis renseignez les échéances et les règlements reçus."
+    }
+  ],
+  "exampleTitle": "Exemple de chiffrage d’une remise en état",
+  "example": "Pour un exemple fictif, 4 heures de remise en état à 35 € HT donnent 140 € HT. Ajoutez un forfait de vitrerie à 80 € HT et de produits à 25 € HT : total 245 € HT. Les chiffres servent uniquement à illustrer les calculs.",
+  "tips": [
+    "Précisez les zones à entretenir, la fréquence des passages et les éventuelles fournitures incluses.",
+    "Distinguez les travaux ponctuels de l’entretien régulier dans les désignations.",
+    "Actualisez votre agenda si un passage est décalé."
+  ],
+  "questions": [
+    {
+      "question": "Puis-je préparer un devis de nettoyage de bureaux ?",
+      "answer": "Oui. Les lignes du devis peuvent décrire les différentes zones, prestations, quantités et prix que vous définissez."
+    },
+    {
+      "question": "Le logiciel génère-t-il automatiquement les factures récurrentes ?",
+      "answer": "Cette page présente le suivi des devis, factures, rendez-vous et règlements ; elle ne promet pas d’automatisation de la facturation récurrente."
+    },
+    {
+      "question": "Puis-je préparer mes documents depuis un smartphone ?",
+      "answer": "Oui. DASH FLASH est accessible depuis un navigateur web sur téléphone et ordinateur, avec une connexion Internet."
+    }
+  ]
+};
+
+export const marketingPages = [electricianPage, plumberPage, chantierPage, microEntrepreneurPage, servicePage, cleaningPage];
