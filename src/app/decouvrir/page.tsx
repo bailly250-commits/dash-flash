@@ -6,8 +6,8 @@ import { BrandLogo } from "@/components/brand-logo";
 import { WhatsAppSupport } from "@/components/whatsapp-support";
 import { marketingPages, SITE_URL } from "@/lib/marketing-pages";
 
-const title = "Logiciel de devis et factures pour artisans et indépendants";
-const description = "Devis et factures pour artisans, auto-entrepreneurs et prestataires de services. Gérez clients, rendez-vous et règlements. 14 jours d’essai gratuit.";
+const title = "Logiciel de devis et factures pour artisans";
+const description = "Créez vos devis et factures PDF sur mobile, gérez vos chantiers, clients et rendez-vous. DASH FLASH : 14 jours d’essai gratuit, puis 19,90 €/mois.";
 
 // Public brand and software information only; never use account or customer data.
 const structuredData = {
@@ -73,8 +73,8 @@ export default function DiscoveryPage() {
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-12 sm:px-8 sm:py-16 md:grid-cols-[1.15fr_0.85fr] lg:gap-16 lg:py-20">
           <div>
             <p className="font-bold text-blue-700">Pour les artisans et les indépendants</p>
-            <h1 className="mt-4 text-4xl font-black leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">Vos devis et factures.<br/><span className="text-blue-700">Toute votre activité.</span></h1>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">DASH FLASH est un logiciel de devis et factures pour artisans, auto-entrepreneurs et prestataires de services. Retrouvez vos clients, vos rendez-vous et vos projets dans un seul espace, sur téléphone ou ordinateur. Moins de paperasse, plus de métier.</p>
+            <h1 className="mt-4 text-4xl font-black leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">Logiciel de devis et factures<br/><span className="text-blue-700">pour artisans.</span></h1>
+            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">Préparez vos devis et factures PDF depuis votre téléphone ou votre ordinateur, planifiez vos interventions et suivez vos chantiers. DASH FLASH réunit les outils de gestion dont les artisans, auto-entrepreneurs et petites entreprises de services ont besoin au quotidien.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/connexion#inscription" className={primary}>Essayer gratuitement</Link>
               <Link href="/aide" className={secondary}>Voir la démonstration</Link>
@@ -90,7 +90,7 @@ export default function DiscoveryPage() {
       </section>
 
       <section id="fonctionnalites" className="mx-auto max-w-6xl scroll-mt-6 px-5 py-16 sm:px-8">
-        <h2 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">Six outils pour gérer votre quotidien.</h2>
+        <h2 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">Devis PDF, facturation et gestion de chantier</h2>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((feature) => (
             <article key={feature.title} className="rounded-2xl border border-slate-200 bg-white p-6">
@@ -102,9 +102,19 @@ export default function DiscoveryPage() {
         </div>
       </section>
 
+      <section className="mx-auto max-w-6xl px-5 pb-16 sm:px-8">
+        <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Du devis au règlement : un exemple sur le terrain</h2>
+        <p className="mt-4 max-w-3xl leading-7 text-slate-600">Un client vous appelle pour une intervention. Au lieu de disperser les informations entre carnet, messages et fichiers, regroupez votre suivi en trois étapes.</p>
+        <div className="mt-7 grid gap-4 sm:grid-cols-3">
+          <article className="rounded-2xl border border-slate-200 p-6"><h3 className="text-lg font-bold">Préparer le devis</h3><p className="mt-2 leading-7 text-slate-600">Créez la fiche client, détaillez matériel et main-d’œuvre, vérifiez vos montants et exportez votre devis en PDF.</p></article>
+          <article className="rounded-2xl border border-slate-200 p-6"><h3 className="text-lg font-bold">Organiser l’intervention</h3><p className="mt-2 leading-7 text-slate-600">Notez la date dans l’agenda. Pour les travaux sur plusieurs jours, suivez les tâches et leur avancement dans Chantiers.</p></article>
+          <article className="rounded-2xl border border-slate-200 p-6"><h3 className="text-lg font-bold">Facturer et suivre le paiement</h3><p className="mt-2 leading-7 text-slate-600">Établissez votre facture, renseignez son échéance et enregistrez le règlement reçu. Retrouvez les sommes restant à récupérer dans le tableau de bord.</p></article>
+        </div>
+      </section>
+
       <section id="metiers" className="mx-auto max-w-6xl scroll-mt-6 px-5 pb-16 sm:px-8">
-        <h2 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">Une gestion adaptée à votre métier.</h2>
-        <p className="mt-4 max-w-3xl leading-7 text-slate-600">Découvrez des exemples concrets de devis, de rendez-vous et de suivi de vos interventions selon votre activité.</p>
+        <h2 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">Un logiciel de gestion adapté à votre métier</h2>
+        <p className="mt-4 max-w-3xl leading-7 text-slate-600">Électricien, plombier, artisan du bâtiment ou indépendant : découvrez comment préparer vos devis, organiser vos interventions et suivre vos règlements. Chaque guide comprend un exemple de votre métier.</p>
         <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {marketingPages.map((page) => (
             <Link key={page.path} href={page.path} className="rounded-2xl border border-slate-200 p-6 transition-colors hover:border-blue-500 hover:bg-blue-50">
@@ -120,7 +130,7 @@ export default function DiscoveryPage() {
       <section id="tarif" className="scroll-mt-6 border-y border-slate-200 bg-slate-50">
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 py-14 sm:px-8 md:grid-cols-2 lg:gap-16">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Une formule claire.</h2>
+            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Combien coûte DASH FLASH ?</h2>
             <p className="mt-4 max-w-md text-lg leading-8 text-slate-600">Testez les outils avec vos propres données. À la fin de votre essai, choisissez de souscrire si DASH FLASH vous convient.</p>
             <p className="mt-4 text-sm leading-6 text-slate-600">DASH FLASH Pro est réservé aux usages professionnels en France, avec un SIRET actif vérifié. Vos devis et factures peuvent être destinés à des particuliers comme à des professionnels.</p>
           </div>
